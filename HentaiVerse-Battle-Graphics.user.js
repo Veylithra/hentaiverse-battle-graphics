@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.136
+// @version      1.6.137
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -127,7 +127,7 @@
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 발판 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
-        avatar: '캐릭터', avatarState: '상태', scene: '배경', dungeon: '던전', forest: '숲', colosseum: '콜로세움', spellcasters: '마법 계열', fighters: '전사 계열',
+        avatar: '클래스', avatarState: '상태', scene: '배경', dungeon: '던전', forest: '숲', colosseum: '콜로세움', spellcasters: '마법 계열', fighters: '전사 계열',
         autoAvatar: 'JPX 자동', autoUnknown: '전투 스타일 확인 대기 중',
         buffs: '활성 효과', commands: ['공격','주문','아이템','스피릿','방어','집중'],
     } : {
@@ -137,7 +137,7 @@
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
-        avatar: 'Avatar', avatarState: 'State', scene: 'Scene', dungeon: 'Dungeon', forest: 'Forest', colosseum: 'Colosseum', spellcasters: 'Spellcasters', fighters: 'Fighters',
+        avatar: 'Class', avatarState: 'State', scene: 'Scene', dungeon: 'Dungeon', forest: 'Forest', colosseum: 'Colosseum', spellcasters: 'Spellcasters', fighters: 'Fighters',
         autoAvatar: 'Auto (JPX)', autoUnknown: 'Waiting for a supported battle style',
         buffs: 'Active effects', commands: ['Attack','Spells','Items','Spirit','Defend','Focus'],
     };
@@ -2802,7 +2802,7 @@
     autoOption.textContent = labels.autoAvatar;
     characterSelect.append(autoOption);
     for (const [label, choices] of [[labels.spellcasters, avatarChoices.slice(0, 5)],
-        [labels.fighters, avatarChoices.slice(5)], [labels.apprentices, apprenticeAvatarChoices]]) {
+        [labels.fighters, avatarChoices.slice(5)]]) {
         const group = document.createElement('optgroup');
         group.label = label;
         for (const choice of choices) {
@@ -2812,6 +2812,13 @@
             group.append(option);
         }
         characterSelect.append(group);
+    }
+    // Keep apprentice entries as ordinary options so native tablet pickers show them reliably.
+    for (const choice of apprenticeAvatarChoices) {
+        const option = document.createElement('option');
+        option.value = choice.id;
+        option.textContent = isKorean ? `견습 · ${choice.ko.replace(/ 견습$/, '')}` : choice.en;
+        characterSelect.append(option);
     }
     const avatarLabel = document.createElement('label');
     avatarLabel.append(name, characterSelect);
