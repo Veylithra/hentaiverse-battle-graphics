@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.111
+// @version      1.6.112
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1199,8 +1199,8 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             const pane = left.querySelector('#pane_quickbar, #quickbar');
             const slots = [...(pane ?? left).querySelectorAll('.btqs')];
             const icons = slots.flatMap(slot => {
-                const action = slot.matches('[onclick]') || typeof slot.onclick === 'function';
-                if (!action && !slot.querySelector('[onclick],button:enabled,a[href]')) return [];
+                // The game may delegate clicks to the whole quickbar, so lower
+                // row slots can be usable even without their own onclick hook.
                 if (slot.matches('[hidden],[disabled],[aria-disabled="true"]') || slot.style.display === 'none') return [];
                 const picture = slot.querySelector('img.btqi') ?? slot.querySelector('img:not(.btqb)');
                 const source = picture?.getAttribute('src');
@@ -1466,6 +1466,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         }
 
         function updateRoundTrack(host, battle, rows, allDefeated, potionCount = 0, fresh = []) {
+            const previousRound = shownRound;
             const raw = roundPattern.exec(battle?.textContent ?? '') ??
                 rows.map(({ line }) => roundPattern.exec(line)).find(Boolean);
             if (raw && Number(raw[1]) > 0 && Number(raw[1]) <= Number(raw[2])) {
@@ -1477,6 +1478,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 shownRound = shownTotal = 1;
                 hasRoundCounter = false;
             }
+            const roundChanged = previousRound > 0 && shownRound > 0 && previousRound !== shownRound;
             if (battle) roundSource = battle;
             if (!shownRound || !host) return;
             const completion = document.querySelector('#pane_completion');
@@ -1642,6 +1644,11 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                     { transform:'translateY(0)' }], { duration:310, easing:'ease-out' });
             }
             animatedRound = shownRound;
+            if (roundChanged) {
+                stopChant();
+                startCompactIdle();
+            }
+            return roundChanged;
         }
 
         function buildFace(card, index) {
@@ -2342,10 +2349,10 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             }
             if (rows.length) previousRows = rows;
             previousBattle = battle;
-            updateRoundTrack(parent, battle, rows, nativeCards.every(card =>
+            const roundChanged = updateRoundTrack(parent, battle, rows, nativeCards.every(card =>
                 card.classList.contains('hv-battle-defeated')), potionCount, fresh);
-            if (playerUsedSkill) startChant();
-            if (playerAttacked) playCompactAttack();
+            if (!roundChanged && playerUsedSkill) startChant();
+            if (!roundChanged && playerAttacked) playCompactAttack();
         }
 
         function schedule() {
