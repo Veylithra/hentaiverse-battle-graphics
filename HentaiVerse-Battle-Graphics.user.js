@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.138
+// @version      1.6.139
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -569,6 +569,7 @@
         });
         artVersionSelect.addEventListener('change', () => {
             if (!['short','apprentice','400'].includes(artVersionSelect.value)) return;
+            unlockCombatAudio();
             selectedArtVersion = artVersionSelect.value;
             chosenApprentice = selectedArtVersion === 'apprentice';
             try { localStorage.setItem(artVersionPreference, selectedArtVersion); } catch {}
@@ -577,6 +578,7 @@
         characterSelect.addEventListener('change', () => {
             automaticAvatar = characterSelect.value === 'auto';
             if (!automaticAvatar && !avatarChoices.some(choice => choice.id === characterSelect.value)) return;
+            unlockCombatAudio();
             if (!automaticAvatar) fallbackAvatar = characterSelect.value;
             try {
                 localStorage.setItem(avatarModeKey, automaticAvatar ? 'auto' : 'manual');
