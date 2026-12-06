@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.125
+// @version      1.6.126
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,8 +22,8 @@
     if (window[instanceKey]) return;
     window[instanceKey] = true;
 
-    // E-Hentai opens HentaiVerse as a popup. Match the reference Chrome window size
-    // by resizing only script-opened windows; normal Chrome tabs are left alone.
+    // E-Hentai opens HentaiVerse as a popup. Match the reference capture's physical
+    // size after converting it to CSS pixels; normal Chrome tabs are left alone.
     if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
         window.__hvBattlePopupResizeRequested = true;
         setTimeout(() => {
@@ -31,9 +31,12 @@
                 const screenArea = window.screen;
                 const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
                 const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const margin = 24;
-                const outerWidth = Math.min(1868, Math.max(1, availableWidth - margin * 2));
-                const outerHeight = Math.min(1225, Math.max(1, availableHeight - margin * 2));
+                const displayScale = Math.max(1, Number(window.devicePixelRatio) || 1);
+                const margin = 24 / displayScale;
+                const targetWidth = 1868 / displayScale;
+                const targetHeight = 1225 / displayScale;
+                const outerWidth = Math.min(targetWidth, Math.max(1, availableWidth - margin * 2));
+                const outerHeight = Math.min(targetHeight, Math.max(1, availableHeight - margin * 2));
                 const originX = Number(screenArea.availLeft) || 0;
                 const originY = Number(screenArea.availTop) || 0;
                 window.resizeTo(outerWidth, outerHeight);
