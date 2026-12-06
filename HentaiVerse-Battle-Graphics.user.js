@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.112
+// @version      1.6.113
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -123,7 +123,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'SD', version400:'400',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드 발판', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트',
+        board: '라운드 발판', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 발판 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -133,7 +133,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'SD', version400:'400',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round board', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects',
+        board: 'Round board', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -218,11 +218,15 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         const preference = 'hv-korean-battle-graphics';
         const hitSoundPreference = 'hv-combat-hit-sound';
         const hitEffectPreference = 'hv-combat-hit-effect';
+        const jpxPinPreference = 'hv-jpx-grid-pin-v1';
         let hitSoundEnabled = true;
         let hitEffectEnabled = true;
+        let jpxPinEnabled = true;
         try { hitSoundEnabled = localStorage.getItem(hitSoundPreference) !== 'off'; } catch {}
         try { hitEffectEnabled = localStorage.getItem(hitEffectPreference) !== 'off'; } catch {}
+        try { jpxPinEnabled = localStorage.getItem(jpxPinPreference) !== 'off'; } catch {}
         let hitControls;
+        let jpxDockedWidget, jpxWidgetHome;
         let selectedArtVersion = 'short';
         try { const saved = localStorage.getItem(artVersionPreference); if (['short','400'].includes(saved)) selectedArtVersion = saved; } catch {}
         artVersionSelect.value = selectedArtVersion;
@@ -741,6 +745,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
             .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:7px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
+            .hv-battle-grid>.hv-jpx-grid-pinned{position:relative!important;inset:auto!important;float:none!important;grid-column:3!important;grid-row:var(--hv-jpx-grid-row,4)!important;order:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:start!important;z-index:30!important}
             .hv-battle-card:hover{outline:2px solid #d9ae68;outline-offset:0}
             .hv-battle-card> :not(.hv-battle-face,.hv-battle-damage-layer,.btm6){opacity:0!important}
             .hv-battle-card>.btm6{position:absolute!important;top:auto!important;bottom:38px!important;left:7px!important;right:7px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:auto!important;min-width:0!important;max-width:none!important;height:15px!important;overflow:hidden!important;padding:0!important;z-index:3;pointer-events:none}.hv-battle-card>.btm6 img{display:block!important;flex:0 0 auto!important;width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important;object-fit:contain!important;margin:0!important}
@@ -776,7 +781,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-element-impact[data-element="holy"]{--hv-element-color:#fff0b2;--hv-element-glow:rgba(255,195,64,.98);--hv-element-fill:rgba(255,220,122,.38);mix-blend-mode:normal;filter:drop-shadow(0 0 16px rgba(255,197,70,.9))}
             .hv-element-impact[data-element="holy"] .hv-element-ring{left:-3%;right:-3%;bottom:0;height:43%;border:2px double #ffe3a0;background:radial-gradient(ellipse,rgba(255,226,153,.28),rgba(255,210,106,.1) 42%,transparent 72%);box-shadow:0 0 20px rgba(255,201,83,.78),inset 0 0 14px rgba(255,226,153,.68)}
             .hv-element-impact[data-element="holy"] .hv-element-sigil{top:0;height:73%;filter:drop-shadow(0 0 9px #ffc84f)}
-            .hv-element-impact[data-element="holy"] .hv-element-sigil svg{width:78%;height:78%;filter:drop-shadow(0 0 10px #ffd15e)}
+            .hv-element-impact[data-element="holy"] .hv-element-sigil svg{width:62%;height:62%;filter:drop-shadow(0 0 7px #ffd15e)}
             .hv-element-impact[data-element="holy"] .hv-element-spiral{color:#ffdf91;opacity:.92}
             .hv-element-impact[data-element="dark"]{--hv-element-color:#d5a0ff;--hv-element-glow:rgba(162,84,255,.92);--hv-element-fill:rgba(139,66,220,.28)}
             .hv-element-impact[data-element="electric"]{--hv-element-color:#b2f5ff;--hv-element-glow:rgba(86,213,255,.96);--hv-element-fill:rgba(76,188,255,.28)}
@@ -796,7 +801,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-element-impact[data-element="holy"][data-action="magic"]{--hv-element-color:#ffe4a0;--hv-element-glow:rgba(255,204,99,.98);--hv-element-fill:rgba(255,222,139,.34);filter:drop-shadow(0 0 18px rgba(255,197,82,.88))}
             .hv-element-impact[data-element="holy"][data-action="magic"] .hv-element-ring{left:-4%;right:-4%;bottom:0;height:43%;border-width:3px;box-shadow:0 0 28px rgba(255,205,111,.95),inset 0 0 18px rgba(255,220,142,.76)}
             .hv-element-impact[data-element="holy"][data-action="magic"] .hv-element-sigil{top:0;height:72%}
-            .hv-element-impact[data-element="holy"][data-action="magic"] .hv-element-sigil svg{width:88%;height:88%;filter:drop-shadow(0 0 15px #ffd578)}
+            .hv-element-impact[data-element="holy"][data-action="magic"] .hv-element-sigil svg{width:66%;height:66%;filter:drop-shadow(0 0 8px #ffd578)}
             .hv-element-spiral{position:absolute;inset:0;z-index:0;overflow:visible;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 45%,transparent 0deg 18deg,rgba(255,232,175,.16) 19deg 20deg,transparent 21deg 36deg);mask-image:radial-gradient(ellipse at 50% 48%,#000 8%,#0008 38%,transparent 72%);animation:hv-element-rays 980ms ease-out both}
             .hv-element-spiral::before,.hv-element-spiral::after{content:"";position:absolute;left:25%;top:3%;width:50%;height:80%;border:2px solid currentColor;border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;filter:drop-shadow(0 0 9px currentColor);transform:rotate(-27deg) scaleX(.25);animation:hv-element-orbit 980ms cubic-bezier(.16,.7,.2,1) both}
             .hv-element-spiral::after{left:18%;top:9%;width:64%;height:70%;border-width:1px;transform:rotate(31deg) scaleX(.18);animation-delay:35ms}
@@ -1035,7 +1040,38 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         }
 
 
+        function restoreJpxWidget() {
+            if (!jpxDockedWidget) return;
+            jpxDockedWidget.classList.remove('hv-jpx-grid-pinned');
+            jpxDockedWidget.style.removeProperty('--hv-jpx-grid-row');
+            if (jpxWidgetHome?.parent?.isConnected) {
+                const next = jpxWidgetHome.next?.parentElement === jpxWidgetHome.parent ? jpxWidgetHome.next : null;
+                jpxWidgetHome.parent.insertBefore(jpxDockedWidget, next);
+            }
+            jpxDockedWidget = undefined;
+            jpxWidgetHome = undefined;
+        }
+
+        function syncJpxWidgetPin(parent, nativeCards = []) {
+            const widget = Array.from(document.querySelectorAll(jpxWidgetSelector))
+                .find(node => node.isConnected && !node.closest('.hv-battle-grid .hv-battle-card'));
+            if (!jpxPinEnabled || !parent || !widget) { restoreJpxWidget(); return; }
+            if (jpxDockedWidget !== widget) {
+                restoreJpxWidget();
+                jpxDockedWidget = widget;
+                jpxWidgetHome = { parent:widget.parentElement, next:widget.nextSibling };
+            }
+            if (widget.parentElement !== parent) parent.append(widget);
+            widget.classList.add('hv-jpx-grid-pinned');
+            const slots = nativeCards.map(monsterSlot).filter(slot => Number.isInteger(slot) && slot >= 0);
+            const lastSlot = slots.length ? Math.max(...slots) : -1;
+            let row = Math.floor(lastSlot / 3) + 2;
+            if (slots.some(slot => Math.floor(slot / 3) + 2 === row && slot % 3 === 2)) row++;
+            widget.style.setProperty('--hv-jpx-grid-row', String(row));
+        }
+
         function clearGrid() {
+            restoreJpxWidget();
             hitControls?.remove();
             hitControls = undefined;
             damageLayer?.remove();
@@ -1768,19 +1804,19 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             if (!combatAudioBuffers || !combatAudioContext || combatAudioContext.state !== 'running') {
                 combatHitQueueTimer = setTimeout(drainCombatHitQueue, 45); return;
             }
-            if (activeCombatVoices.size >= 2) { combatHitQueueTimer = setTimeout(drainCombatHitQueue, 18); return; }
+            if (activeCombatVoices.size >= 3) { combatHitQueueTimer = setTimeout(drainCombatHitQueue, 12); return; }
             const cue = combatHitQueue.shift(), now = combatAudioContext.currentTime;
             const heavyHit = cue.action === 'physicalSkill' || /crush|slam|smash|slash|pierc|blunt|physical|melee|incoming/i.test(cue.element || '') || Number(String(cue.amount || '').replaceAll(',', '')) > 25000;
             const source = combatAudioContext.createBufferSource(), filter = combatAudioContext.createBiquadFilter(), gain = combatAudioContext.createGain();
             source.buffer = combatAudioBuffers[heavyHit ? 1 : 0];
             source.playbackRate.value = cue.rising ? 1.14 : .95 + Math.random() * .06;
             filter.type = 'lowpass'; filter.frequency.value = cue.rising ? 3900 : 3050; filter.Q.value = .78;
-            const base = now < magicCastUntil ? (heavyHit ? .145 : .115) : (heavyHit ? .31 : .255);
+            const base = now < magicCastUntil ? (heavyHit ? .27 : .22) : (heavyHit ? .42 : .34);
             gain.gain.value = cue.rising ? base * 1.08 : base;
             source.connect(filter).connect(gain).connect(combatAudioContext.destination);
             activeCombatVoices.add(source); source.onended = () => activeCombatVoices.delete(source);
             source.start(now, 0, Math.min(source.buffer.duration, .13));
-            combatHitQueueTimer = setTimeout(drainCombatHitQueue, 42);
+            combatHitQueueTimer = setTimeout(drainCombatHitQueue, 24);
         }
         function queueCombatHitSound(element, amount, action = 'normal', rising = false) {
             if (!hitSoundEnabled) return;
@@ -1818,9 +1854,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 /wind|air/.test(raw) ? 'wind' :
                 /crush|slash|pierc|blunt|physical|melee/.test(raw) ? 'physical' : 'arcane';
             const width = incoming ? Math.min(280, Math.max(150, bounds.width * 0.74)) : theme === 'holy'
-                ? Math.min(188, Math.max(112, bounds.width * 0.52))
+                ? Math.min(116, Math.max(84, bounds.width * 0.34))
                 : Math.min(270, Math.max(150, bounds.width * (action === 'physicalSkill' ? 0.94 : 0.88)));
-            const height = theme === 'holy' && !incoming ? Math.min(142, Math.max(96, width * 0.72))
+            const height = theme === 'holy' && !incoming ? Math.min(92, Math.max(70, width * 0.72))
                 : Math.min(incoming ? 220 : 196, Math.max(118, width * 0.74));
             const healthBar = !incoming ? target.querySelector('.hv-battle-health') : null;
             const healthBounds = healthBar?.getBoundingClientRect();
@@ -1898,6 +1934,10 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             addToggle(labels.effectHits, hitEffectEnabled, value => {
                 hitEffectEnabled = value; try { localStorage.setItem(hitEffectPreference, value ? 'on' : 'off'); } catch {}
             });
+            addToggle(labels.pinJpx, jpxPinEnabled, value => {
+                jpxPinEnabled = value; try { localStorage.setItem(jpxPinPreference, value ? 'on' : 'off'); } catch {}
+                syncJpxWidgetPin(grid, Array.from(grid?.querySelectorAll('.btm1[id^="mkey_"]') ?? []));
+            });
             parent.prepend(hitControls);
         }
 
@@ -1932,11 +1972,18 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 marker.dataset.target = card.id;
                 const type = element?.toLowerCase();
                 if (type) marker.dataset.element = ({ electric:'elec', electrical:'elec', lightning:'elec', ice:'cold', frost:'cold', flame:'fire', divine:'holy', darkness:'dark' })[type] ?? type;
-                // The monster portraits share an eye guide around one third of each card's height.
-                // Anchor damage to this card so lower-row hits originate at the same face line.
-                const eyeGuideY = bounds.top + bounds.height * .34;
+                const slot = monsterSlot(card);
+                const column = slot % 3;
+                const row = Math.floor(slot / 3);
+                const firstRowCard = Array.from(grid?.querySelectorAll('.hv-battle-card') ?? [])
+                    .find(candidate => monsterSlot(candidate) === column);
+                const firstHealth = firstRowCard?.querySelector('.hv-battle-health')?.getBoundingClientRect();
+                const firstBounds = firstRowCard?.getBoundingClientRect();
+                const firstHealthCenterY = firstHealth?.height ? firstHealth.top + firstHealth.height / 2
+                    : firstBounds ? firstBounds.bottom - 38 : bounds.top + bounds.height * .74;
+                const hitPointY = firstHealthCenterY + row * 148;
                 marker.style.left = `${bounds.left + bounds.width / 2}px`;
-                marker.style.top = `${eyeGuideY}px`;
+                marker.style.top = `${hitPointY}px`;
                 const position = (Math.random() + lane * .38196601125) % 1;
                 marker.style.setProperty('--hv-drift', `${(position - .5) * bounds.width * .5}px`);
                 marker.style.setProperty('--hv-spin', `${lane % 2 ? 5 : -5}deg`);
@@ -2262,6 +2309,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 grid.classList.add('hv-battle-grid');
             }
             ensureHitFeedbackControls(parent);
+            syncJpxWidgetPin(parent, nativeCards);
             const columns = 3;
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
