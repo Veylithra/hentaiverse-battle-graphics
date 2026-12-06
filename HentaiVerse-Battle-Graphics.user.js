@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.128
+// @version      1.6.129
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,8 +22,8 @@
     if (window[instanceKey]) return;
     window[instanceKey] = true;
 
-    // E-Hentai opens HentaiVerse as a popup. Match the reference window at 100% zoom;
-    // clamp it to the available work area and leave normal Chrome tabs unchanged.
+    // E-Hentai opens HentaiVerse as a popup. Fit the outer window to the monitor,
+    // then scale only the non-battle page content to the available viewport.
     if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
         window.__hvBattlePopupResizeRequested = true;
         setTimeout(() => {
@@ -31,8 +31,8 @@
                 const screenArea = window.screen;
                 const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
                 const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const outerWidth = Math.min(2481, Math.max(1, availableWidth - 24));
-                const outerHeight = Math.min(1588, Math.max(1, availableHeight - 24));
+                const outerWidth = Math.max(1, availableWidth - 16);
+                const outerHeight = Math.max(1, availableHeight - 16);
                 const originX = Number(screenArea.availLeft) || 0;
                 const originY = Number(screenArea.availTop) || 0;
                 window.resizeTo(outerWidth, outerHeight);
@@ -42,6 +42,28 @@
                 );
             } catch {}
         }, 250);
+
+        const fitPageToPopup = () => {
+            if (!document.body || document.querySelector('#battle_left, #battle_right')) return;
+            const root = document.documentElement;
+            const body = document.body;
+            body.style.zoom = '1';
+            const viewportWidth = Math.max(1, root.clientWidth || window.innerWidth);
+            const viewportHeight = Math.max(1, root.clientHeight || window.innerHeight);
+            const pageWidth = Math.max(root.scrollWidth, body.scrollWidth, body.offsetWidth);
+            const pageHeight = Math.max(root.scrollHeight, body.scrollHeight, body.offsetHeight);
+            if (!pageWidth || !pageHeight) return;
+            const scale = Math.min(1, viewportWidth / pageWidth, viewportHeight / pageHeight);
+            body.style.zoom = String(Math.max(0.5, Math.min(1, scale * 0.985)));
+        };
+        const schedulePageFit = () => window.setTimeout(fitPageToPopup, 350);
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', schedulePageFit, { once:true });
+        } else {
+            schedulePageFit();
+        }
+        window.addEventListener('load', schedulePageFit, { once:true });
+        window.addEventListener('resize', schedulePageFit, { passive:true });
     }
 
     function installMacroChallengeAlert() {
