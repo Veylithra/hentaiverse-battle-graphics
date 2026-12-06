@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.109
+// @version      1.6.111
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -569,14 +569,16 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             let index = 1;
             const delay = selectedArtVersion === 'short' ? 420 : 480;
             setCompactFrame(idle[0]);
-            compactAnimationTimer = setInterval(() => {
+            const timer = setInterval(() => {
                 if (token !== compactAnimationToken || !witch?.isConnected) {
-                    clearInterval(compactAnimationTimer);
-                    compactAnimationTimer = undefined;
+                    clearInterval(timer);
+                    if (compactAnimationTimer === timer) compactAnimationTimer = undefined;
+                    if (token === compactAnimationToken) compactAnimationMode = 'idle';
                     return;
                 }
                 setCompactFrame(idle[index++ % idle.length]);
             }, delay);
+            compactAnimationTimer = timer;
         }
         function playCompactAttack() {
             if (!witch) return;
@@ -593,15 +595,17 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             const attackFrames = [2, 3];
             let index = 1;
             setCompactFrame(attackFrames[0]);
-            compactAnimationTimer = setInterval(() => {
+            const timer = setInterval(() => {
                 if (token !== compactAnimationToken || !witch?.isConnected) {
-                    clearInterval(compactAnimationTimer);
-                    compactAnimationTimer = undefined;
+                    clearInterval(timer);
+                    if (compactAnimationTimer === timer) compactAnimationTimer = undefined;
+                    if (token === compactAnimationToken) compactAnimationMode = 'idle';
                     return;
                 }
                 if (index >= attackFrames.length) { startCompactIdle(); return; }
                 setCompactFrame(attackFrames[index++]);
             }, selectedArtVersion === 'short' ? 150 : 170);
+            compactAnimationTimer = timer;
         }
         function playAvatarHit() {
             if (!['short','400'].includes(selectedArtVersion) || !witchContainer?.isConnected) return;
@@ -627,6 +631,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 if (selectedArtVersion === '400') setCompactFrame(chosenAvatarState === 'wounded' ? 4 : 0);
                 else witch.src = compactAvatarFrames[chosenAvatar]?.[0] ?? activeAvatarArt()[chosenAvatar];
                 witch.dataset.artKey = avatarArtKey;
+                startCompactIdle();
+            } else if (witch?.isConnected && compactAnimationTimer === undefined && compactAnimationMode !== 'attack') {
+                // A DOM replacement can invalidate a timer without changing the selected art.
                 startCompactIdle();
             }
             const autoOption = characterSelect.options[0];
@@ -1745,6 +1752,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             else { playPhysicalSkillCue(now); nextSkillSoundAt = now + .42; }
         }
         const combatHitQueue = [];
+        const maxQueuedCombatHits = 12;
         let combatHitQueueTimer;
         function drainCombatHitQueue() {
             combatHitQueueTimer = undefined;
@@ -1770,6 +1778,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         function queueCombatHitSound(element, amount, action = 'normal', rising = false) {
             if (!hitSoundEnabled) return;
             unlockCombatAudio();
+            if (combatHitQueue.length >= maxQueuedCombatHits) {
+                combatHitQueue.splice(0, combatHitQueue.length - maxQueuedCombatHits + 1);
+            }
             combatHitQueue.push({ element, amount, action, rising });
             if (combatHitQueueTimer === undefined) combatHitQueueTimer = setTimeout(drainCombatHitQueue, 0);
         }
@@ -1875,6 +1886,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             addToggle(labels.soundHits, hitSoundEnabled, value => {
                 hitSoundEnabled = value; try { localStorage.setItem(hitSoundPreference, value ? 'on' : 'off'); } catch {}
                 if (value) unlockCombatAudio();
+                else { combatHitQueue.length = 0; clearTimeout(combatHitQueueTimer); combatHitQueueTimer = undefined; }
             });
             addToggle(labels.effectHits, hitEffectEnabled, value => {
                 hitEffectEnabled = value; try { localStorage.setItem(hitEffectPreference, value ? 'on' : 'off'); } catch {}
@@ -2312,17 +2324,19 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 card.classList.toggle('hv-battle-defeated', percentages[0] === 0);
             });
             let playerAttacked = false;
+            let playerUsedSkill = false;
             let potionCount = 0;
             const fresh = previousBattle === battle || previousRows.length ? freshBattleRows(rows, previousRows) : [];
             if (fresh.length) {
                 for (const { line } of fresh) {
                     if (/^You (?:have )?(?:use|used|drink|drank|consumed) (?:an? |the )?(?:Energy Drink|Stamina Potion)\.?$/i.test(line)) potionCount++;
                     const spell = /^You cast (.+?)\.?$/i.exec(line)?.[1];
-                    if (/^You (?:hit|crit|counter|glance|strike)\b/i.test(line) ||
-                        /^You (?:use|perform|execute|activate)\b/i.test(line) ||
-                        (spell && !/^(?:cure|regen|protection|haste|shadow veil|spark of life|spirit shield|absorb|heartseeker|full[- ]cure)$/i.test(spell))) {
+                    const physicalSkill = /^You (?:use|perform|execute|activate)\b/i.test(line) &&
+                        !/^You (?:use|used|drink|drank|consumed)\b.*\b(?:potion|drink|item)\b/i.test(line);
+                    const magicSkill = spell && !/^(?:cure|regen|protection|haste|shadow veil|spark of life|spirit shield|absorb|heartseeker|full[- ]cure)$/i.test(spell);
+                    if (/^You (?:hit|crit|counter|glance|strike)\b/i.test(line) || physicalSkill || magicSkill) {
                         playerAttacked = true;
-                        if (/^You (?:use|perform|execute|activate)\b/i.test(line)) startChant();
+                        if (physicalSkill || magicSkill) playerUsedSkill = true;
                     }
                 }
             }
@@ -2330,7 +2344,8 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             previousBattle = battle;
             updateRoundTrack(parent, battle, rows, nativeCards.every(card =>
                 card.classList.contains('hv-battle-defeated')), potionCount, fresh);
-            if (playerAttacked) { startChant(); playCompactAttack(); }
+            if (playerUsedSkill) startChant();
+            if (playerAttacked) playCompactAttack();
         }
 
         function schedule() {
