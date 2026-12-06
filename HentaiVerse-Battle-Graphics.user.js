@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.121
+// @version      1.6.122
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2537,8 +2537,11 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             viewportWidthSyncQueued = true;
             requestAnimationFrame(() => {
                 viewportWidthSyncQueued = false;
-                const width = Math.floor(document.documentElement.clientWidth || window.innerWidth || 0);
-                if (width <= 0) return;
+                const viewportWidth = Math.floor(document.documentElement.clientWidth || window.innerWidth || 0);
+                if (viewportWidth <= 0) return;
+                // Keep the in-page HentaiVerse layout at the requested 1860px desktop width.
+                // This runs on the game page itself, including navigation from E-Hentai random encounters.
+                const width = Math.min(viewportWidth, 1860);
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 // Per-monitor DPI and scrollbar transitions can alternate by one CSS pixel.
                 // Ignore that noise to prevent the layout from nudging back and forth.
