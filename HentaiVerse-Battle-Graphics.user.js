@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.123
+// @version      1.6.124
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,7 +22,7 @@
     if (window[instanceKey]) return;
     window[instanceKey] = true;
 
-    // E-Hentai opens HentaiVerse as a popup. Match the game's 1860x1080 content viewport
+    // E-Hentai opens HentaiVerse as a popup. Keep it comfortably inside the desktop
     // by resizing only script-opened windows; normal Chrome tabs are left alone.
     if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
         window.__hvBattlePopupResizeRequested = true;
@@ -31,12 +31,13 @@
                 const screenArea = window.screen;
                 const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
                 const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const clientWidth = Math.min(1860, availableWidth);
-                const clientHeight = Math.min(1080, availableHeight);
                 const frameWidth = Math.max(0, window.outerWidth - window.innerWidth);
                 const frameHeight = Math.max(0, window.outerHeight - window.innerHeight);
-                const outerWidth = Math.min(availableWidth, clientWidth + frameWidth);
-                const outerHeight = Math.min(availableHeight, clientHeight + frameHeight);
+                const margin = 48;
+                const clientWidth = Math.min(1440, Math.max(1, availableWidth - frameWidth - margin * 2));
+                const clientHeight = Math.min(810, Math.max(1, availableHeight - frameHeight - margin * 2));
+                const outerWidth = Math.min(availableWidth - margin * 2, clientWidth + frameWidth);
+                const outerHeight = Math.min(availableHeight - margin * 2, clientHeight + frameHeight);
                 const originX = Number(screenArea.availLeft) || 0;
                 const originY = Number(screenArea.availTop) || 0;
                 window.resizeTo(outerWidth, outerHeight);
@@ -2565,9 +2566,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 viewportWidthSyncQueued = false;
                 const viewportWidth = Math.floor(document.documentElement.clientWidth || window.innerWidth || 0);
                 if (viewportWidth <= 0) return;
-                // Keep the in-page HentaiVerse layout at the requested 1860px desktop width.
+                // Keep the in-page layout within the resized popup width.
                 // This runs on the game page itself, including navigation from E-Hentai random encounters.
-                const width = Math.min(viewportWidth, 1860);
+                const width = Math.min(viewportWidth, 1440);
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 // Per-monitor DPI and scrollbar transitions can alternate by one CSS pixel.
                 // Ignore that noise to prevent the layout from nudging back and forth.
