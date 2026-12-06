@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.133
+// @version      1.6.134
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -21,53 +21,6 @@
     const instanceKey = '__hvBattleGraphicsInstance';
     if (window[instanceKey]) return;
     window[instanceKey] = true;
-
-    // The reference screenshot is in physical pixels, while resizeTo uses CSS pixels.
-    // Convert by devicePixelRatio so high-DPI displays do not get a near-fullscreen popup.
-    if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
-        window.__hvBattlePopupResizeRequested = true;
-        setTimeout(() => {
-            try {
-                const screenArea = window.screen;
-                const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
-                const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
-                const targetWidth = Math.round(2476 / pixelRatio);
-                const targetHeight = Math.round(1584 / pixelRatio);
-                const outerWidth = Math.min(targetWidth, Math.max(1, availableWidth - 24));
-                const outerHeight = Math.min(targetHeight, Math.max(1, availableHeight - 24));
-                const originX = Number(screenArea.availLeft) || 0;
-                const originY = Number(screenArea.availTop) || 0;
-                window.resizeTo(outerWidth, outerHeight);
-                window.moveTo(
-                    originX + Math.max(0, Math.round((availableWidth - outerWidth) / 2)),
-                    originY + Math.max(0, Math.round((availableHeight - outerHeight) / 2)),
-                );
-            } catch {}
-        }, 250);
-
-        const fitPageToPopup = () => {
-            if (!document.body || document.querySelector('#battle_left, #battle_right')) return;
-            const root = document.documentElement;
-            const body = document.body;
-            body.style.zoom = '1';
-            const viewportWidth = Math.max(1, root.clientWidth || window.innerWidth);
-            const viewportHeight = Math.max(1, root.clientHeight || window.innerHeight);
-            const pageWidth = Math.max(root.scrollWidth, body.scrollWidth, body.offsetWidth);
-            const pageHeight = Math.max(root.scrollHeight, body.scrollHeight, body.offsetHeight);
-            if (!pageWidth || !pageHeight) return;
-            const scale = Math.min(1, viewportWidth / pageWidth, viewportHeight / pageHeight);
-            body.style.zoom = String(Math.max(0.5, Math.min(1, scale * 0.985)));
-        };
-        const schedulePageFit = () => window.setTimeout(fitPageToPopup, 350);
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', schedulePageFit, { once:true });
-        } else {
-            schedulePageFit();
-        }
-        window.addEventListener('load', schedulePageFit, { once:true });
-        window.addEventListener('resize', schedulePageFit, { passive:true });
-    }
 
     function installMacroChallengeAlert() {
         const ponyNames = ['Twilight Sparkle','Rarity','Fluttershy','Rainbow Dash','Pinkie Pie','Applejack'];
@@ -1074,7 +1027,7 @@
             .hv-round-stage .hv-round-goal{--hv-stone:#916d4e;--hv-stone-edge:#bd9b69;--hv-stone-shade:#543431}
             .hv-round-stage .hv-round-current{--hv-stone:#aa864f;--hv-stone-edge:#e2bd79;--hv-stone-shade:#6e4e36;color:#fff8de}
             .hv-round-stage .hv-round-witch{width:min(225px,70vw);height:268px;bottom:64px;z-index:3;pointer-events:none}
-            .hv-round-witch img{position:absolute;left:0;bottom:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;pointer-events:none}
+            .hv-round-witch img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;pointer-events:none}
             .hv-round-stage .hv-round-witch img{width:100%;height:100%;object-fit:contain}
             .hv-round-witch img{transform-origin:50% 96%;animation:hv-witch-breathe 3.6s steps(1,end) infinite;will-change:translate}
             .hv-round-buffs{display:none}
@@ -1157,15 +1110,15 @@
             @media(max-width:560px){.hv-player-deck .hv-modern-commands{grid-template-columns:repeat(3,minmax(0,1fr))}}
             .hv-round-motes{position:absolute;top:35%;left:55%;width:37%;text-align:center;color:#fff3be;font:700 24px/1 sans-serif;letter-spacing:.12em;text-shadow:1px 2px #58396a;opacity:0}
             .hv-round-casting .hv-round-witch img{animation:hv-witch-chant 400ms ease-in-out both}
-            .hv-round-casting .hv-round-witch::before{content:"";position:absolute;left:50%;bottom:5%;width:66%;height:19%;border:2px solid #e8c4ff;border-radius:50%;animation:hv-witch-circle 400ms ease-out both}
+
             .hv-round-casting .hv-round-motes{animation:hv-witch-motes 400ms ease-out both}
             @keyframes hv-stage-scene-frames{0%,32%{transform:translate3d(0,0,0)}33%,65%{transform:translate3d(0,-1px,0)}66%,100%{transform:translate3d(0,1px,0)}}
             @keyframes hv-monster-breathe{0%,100%{translate:-50% -1px}50%{translate:-50% 1px}}@keyframes hv-witch-breathe{0%,32%{translate:0 var(--hv-frame-offset-y,0px)}33%,65%{translate:0 calc(var(--hv-frame-offset-y,0px) + 1px)}66%,100%{translate:0 calc(var(--hv-frame-offset-y,0px) - 1px)}}
             @keyframes hv-witch-chant{0%,100%{transform:translateX(0) scale(1)}24%{transform:translateX(4px) scale(1.01)}54%{transform:translateX(11px) scale(1.025)}78%{transform:translateX(6px) scale(1.01)}}
-            @keyframes hv-witch-circle{0%{opacity:0;transform:translateX(-50%) scale(.5)}42%{opacity:.85;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) scale(1.23)}}
+            
             @keyframes hv-witch-motes{0%{opacity:0;transform:translateY(6px) scale(.5)}44%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-20px) scale(.9)}}
             .hv-round-won .hv-round-witch img{animation:hv-witch-cheer 720ms ease-in-out 2}
-            @media(prefers-reduced-motion:reduce){.hv-round-board>.hv-scene-backdrop{animation:none}.hv-round-track .hv-round-witch img,.hv-round-casting .hv-round-witch::before,.hv-round-casting .hv-round-motes{animation:none}.hv-round-casting .hv-round-motes{opacity:1}.hv-battle-meter i,.hv-round-stage .hv-round-tiles{transition:none}.hv-battle-damage{animation:none;opacity:1;transform:translate(calc(-50% + var(--hv-drift)),9px)}.hv-player-damage{animation:none;opacity:1;transform:translateX(-24px)}}
+            @media(prefers-reduced-motion:reduce){.hv-round-board>.hv-scene-backdrop{animation:none}.hv-round-track .hv-round-witch img,.hv-round-casting .hv-round-motes{animation:none}.hv-round-casting .hv-round-motes{opacity:1}.hv-battle-meter i,.hv-round-stage .hv-round-tiles{transition:none}.hv-battle-damage{animation:none;opacity:1;transform:translate(calc(-50% + var(--hv-drift)),9px)}.hv-player-damage{animation:none;opacity:1;transform:translateX(-24px)}}
             @keyframes hv-witch-cheer{0%,100%{transform:translateY(0)}45%{transform:translateY(-13px) rotate(-9deg)}70%{transform:translateY(-5px) rotate(6deg)}}
             @keyframes hv-player-hit{0%{opacity:0;transform:translateX(0) translateY(0) scale(.9)}14%{opacity:1}100%{opacity:0;transform:translateX(var(--hv-player-drift,-52px)) translateY(-10px) scale(1)}}
             @keyframes hv-battle-drop{
