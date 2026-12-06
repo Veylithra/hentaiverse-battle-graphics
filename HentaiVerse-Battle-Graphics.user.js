@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.118
+// @version      1.6.119
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -325,6 +325,8 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         const battleMenuSelector = '#table_magic,#table_item,#table_items,#pane_item,#pane_items,#itempane,[id^="ikey_"]';
         let deck;
         let shortcuts;
+        let compactExpSettingsRow;
+        const nativeExpSettingsHomes = new Map();
         let nativeShortcutNodes = [];
         let shortcutIcons = [];
         let shortcutSignature = '';
@@ -1018,6 +1020,10 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-shortcut-dock button{display:grid;flex:0 0 auto;place-items:center;border:0;cursor:pointer;padding:1px;background:none;border-radius:5px}
             .hv-shortcut-dock img{width:13.5px;height:13.5px;object-fit:contain;display:block;border-radius:3px;box-shadow:0 1px 3px #07060b}
             .hv-shortcut-dock button:hover,.hv-shortcut-dock button:focus-visible{background:#352c43;border-color:#e9bd85;outline-offset:-2px}
+            .hv-player-exp-settings{box-sizing:border-box;display:flex;align-items:center;gap:5px;width:100%;min-width:0;min-height:24px;margin:0;padding:2px 4px;border-top:1px solid #c9b2e029}
+            .hv-player-exp-settings #expbar.hv-compact-native-expbar{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;transform:none!important;display:block!important;flex:1 1 0!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important}
+            .hv-player-exp-settings #cfgbutton.hv-compact-native-config{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;transform:none!important;display:flex!important;flex:0 0 24px!important;align-items:center!important;justify-content:center!important;width:24px!important;height:24px!important;min-width:24px!important;margin:0!important;padding:0!important}
+            .hv-player-exp-settings #cfgbutton.hv-compact-native-config>*{max-width:100%!important;max-height:100%!important;margin-inline:auto!important}
             .hv-native-shortcut-shadow{visibility:hidden!important;position:absolute!important;pointer-events:none!important}
             .hv-resource-original{justify-self:start;color:#dce0ef;background:#26283a;border:1px solid #48435c;border-radius:6px;padding:5px 8px;cursor:pointer}
             @media(max-width:560px){.hv-player-deck .hv-modern-commands{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1145,7 +1151,38 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             buffSignature = '';
         }
 
+        function restoreCompactExpSettings() {
+            for (const [node, home] of nativeExpSettingsHomes) {
+                node.classList.remove('hv-compact-native-expbar','hv-compact-native-config');
+                if (!home.parent?.isConnected) continue;
+                const next = home.next?.parentNode === home.parent ? home.next : null;
+                home.parent.insertBefore(node, next);
+            }
+            nativeExpSettingsHomes.clear();
+            compactExpSettingsRow?.remove();
+            compactExpSettingsRow = undefined;
+        }
+
+        function syncCompactExpSettings(parent) {
+            const expbar = document.getElementById('expbar');
+            const configButton = document.getElementById('cfgbutton');
+            if (!parent || (!expbar && !configButton)) return;
+            if (!compactExpSettingsRow) {
+                compactExpSettingsRow = document.createElement('div');
+                compactExpSettingsRow.className = 'hv-player-exp-settings';
+                compactExpSettingsRow.setAttribute('aria-label', isKorean ? '경험치와 설정' : 'Experience and settings');
+            }
+            if (compactExpSettingsRow.parentElement !== parent) parent.append(compactExpSettingsRow);
+            for (const [node, className] of [[expbar,'hv-compact-native-expbar'],[configButton,'hv-compact-native-config']]) {
+                if (!node) continue;
+                if (!nativeExpSettingsHomes.has(node)) nativeExpSettingsHomes.set(node, { parent:node.parentElement, next:node.nextSibling });
+                node.classList.add(className);
+                if (node.parentElement !== compactExpSettingsRow) compactExpSettingsRow.append(node);
+            }
+        }
+
         function restorePlayerHud() {
+            restoreCompactExpSettings();
             for (const menu of liftedMenus) releaseBattleMenu(menu);
             deck?.remove();
             deck = shortcuts = undefined;
@@ -1183,6 +1220,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             }
             syncPlayerVitals(vitals);
             syncShortcuts(left);
+            syncCompactExpSettings(deck);
             const names = [['attack'], ['skillbook','spellbook','magic','spell','skills','skill'], ['items','item'],
                 ['spirit'], ['defend','defense'], ['focus']];
             const candidates = Array.from(document.querySelectorAll('[id^="ckey_"],#battle_left [onclick] img'));
@@ -2589,7 +2627,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 }
                 if (changedLegacyText ||
                     changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE &&
-                        (node.matches(`#battle_right, #textlog, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`) ||
+                        (node.matches(`#battle_right, #textlog, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, #expbar, #cfgbutton, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`) ||
                         node.querySelector(`#battle_right, #textlog, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`)))) {
                     if (changedLegacyText && !legacyStyleRow?.isConnected) lastStyleSearch = -Infinity;
                     schedule();
