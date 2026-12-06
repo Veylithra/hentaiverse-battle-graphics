@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.122
+// @version      1.6.123
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -21,6 +21,32 @@
     const instanceKey = '__hvBattleGraphicsInstance';
     if (window[instanceKey]) return;
     window[instanceKey] = true;
+
+    // E-Hentai opens HentaiVerse as a popup. Match the game's 1860x1080 content viewport
+    // by resizing only script-opened windows; normal Chrome tabs are left alone.
+    if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
+        window.__hvBattlePopupResizeRequested = true;
+        setTimeout(() => {
+            try {
+                const screenArea = window.screen;
+                const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
+                const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
+                const clientWidth = Math.min(1860, availableWidth);
+                const clientHeight = Math.min(1080, availableHeight);
+                const frameWidth = Math.max(0, window.outerWidth - window.innerWidth);
+                const frameHeight = Math.max(0, window.outerHeight - window.innerHeight);
+                const outerWidth = Math.min(availableWidth, clientWidth + frameWidth);
+                const outerHeight = Math.min(availableHeight, clientHeight + frameHeight);
+                const originX = Number(screenArea.availLeft) || 0;
+                const originY = Number(screenArea.availTop) || 0;
+                window.resizeTo(outerWidth, outerHeight);
+                window.moveTo(
+                    originX + Math.max(0, Math.round((availableWidth - outerWidth) / 2)),
+                    originY + Math.max(0, Math.round((availableHeight - outerHeight) / 2)),
+                );
+            } catch {}
+        }, 250);
+    }
 
     function installMacroChallengeAlert() {
         const ponyNames = ['Twilight Sparkle','Rarity','Fluttershy','Rainbow Dash','Pinkie Pie','Applejack'];
