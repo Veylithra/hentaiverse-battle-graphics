@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.116
+// @version      1.6.118
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -225,7 +225,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         try { hitSoundEnabled = localStorage.getItem(hitSoundPreference) !== 'off'; } catch {}
         try { hitEffectEnabled = localStorage.getItem(hitEffectPreference) !== 'off'; } catch {}
         try { jpxPinEnabled = localStorage.getItem(jpxPinPreference) !== 'off'; } catch {}
-        let hitControls;
+        let hitControls, encounterTimerLabel, encounterClockSource, encounterClockPoll;
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
         try { const saved = localStorage.getItem(artVersionPreference); if (['short','400'].includes(saved)) selectedArtVersion = saved; } catch {}
@@ -733,7 +733,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(340px,36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(var(--hv-page-width,100vw) - 24px)!important;max-width:calc(var(--hv-page-width,100vw) - 24px)!important;min-width:0!important;min-height:100vh;margin-inline:auto!important}
+            .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(340px,36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(var(--hv-page-width,100vw) - 10px)!important;max-width:calc(var(--hv-page-width,100vw) - 10px)!important;min-width:0!important;min-height:100vh;margin-left:5px!important;margin-right:5px!important}
             body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:var(--hv-page-width,100vw)!important;min-width:0!important;margin-inline:auto!important}
             @media(min-width:1000px){.hv-compact-battle-layout{grid-template-columns:minmax(360px,36%) minmax(0,1fr)}}
             .hv-compact-battle-layout > :not(#battle_left,#battle_right){grid-column:1/-1}
@@ -773,7 +773,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-battle-name{position:absolute;top:5px;left:25px;right:5px;z-index:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-shadow:0 1px 3px #000,0 0 5px #000}
             .hv-battle-defeated .hv-battle-face{opacity:.48}
             .hv-battle-damage-layer{position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:none;contain:layout style}
-            .hv-battle-grid>.hv-hit-feedback-controls{grid-column:1/-1;grid-row:1;order:-2;display:flex;align-items:center;gap:12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
+            .hv-battle-grid>.hv-hit-feedback-controls{position:relative;grid-column:1/-1;grid-row:1;order:-2;display:flex;align-items:center;gap:12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
+            .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffd1b8;font:700 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #090912;pointer-events:none}
+            .hv-native-encounter-clock-hidden{visibility:hidden!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
             .hv-hit-feedback-controls input{accent-color:#bd8eff;margin:0}
             .hv-battle-portrait img.hv-monster-hit-white{animation:hv-monster-hit-white 300ms ease-out}
@@ -887,7 +889,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-round-stage.hv-stage-top .hv-round-buffs:has(.hv-buff-grid img){top:38px}
             .hv-round-stage{isolation:isolate;min-height:455px;overflow:hidden}.hv-round-stage.hv-avatar-large{min-height:520px}.hv-round-stage.hv-avatar-large .hv-round-board{min-height:410px}.hv-round-stage.hv-avatar-large .hv-round-witch{width:min(337.5px,90vw);height:402px;bottom:0}
             .hv-round-stage .hv-round-label,.hv-round-stage .hv-round-log-button{position:relative;z-index:4}
-            .hv-round-header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:5px 0 8px;border-bottom:1px solid #31394b;position:relative;z-index:5}
+            .hv-round-header{box-sizing:border-box;width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:5px 74px 8px 0;border-bottom:1px solid #31394b;position:relative;z-index:5}
             .hv-round-header .hv-round-stamina,.hv-round-header .hv-round-label{margin:0;padding:0;min-height:0}
             .hv-round-header .hv-graphics-avatar-choice:not([hidden]){margin-left:0;display:inline-flex;justify-content:flex-start;flex-wrap:nowrap;white-space:nowrap;gap:4px;align-items:center;color:#dce3f1}
             .hv-round-header .hv-graphics-avatar-choice>label[hidden]{display:none!important}
@@ -899,7 +901,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-round-header .hv-graphics-avatar-choice select{padding:4px 4px}
             @media(max-width:700px){.hv-round-header .hv-avatar-job-select{width:88px}.hv-round-header .hv-avatar-state-select{width:58px}.hv-round-header .hv-avatar-threshold-select{width:54px}.hv-round-header .hv-scene-select{width:66px}.hv-round-header .hv-graphics-avatar-choice{gap:3px!important}}
             .hv-round-header select,.hv-round-stage .hv-round-header .hv-round-log-button{background:#283142;color:#ecf0f8;border:1px solid #46536a;border-radius:5px;padding:5px 7px;font:inherit}
-            .hv-round-stage .hv-round-header .hv-round-log-button{position:static;display:inline-block}
+            .hv-round-stage .hv-round-header .hv-round-log-button{position:absolute!important;top:50%;right:0;transform:translateY(-50%);display:inline-block;margin:0!important}
             .hv-round-stamina{position:relative;z-index:4;margin:0 76px 4px 0;color:#a8e4bc;font:700 12px/1.2 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
             .hv-round-stage .hv-round-tile.hv-round-placeholder{--hv-stone:#686564;--hv-stone-edge:#8b8276;--hv-stone-shade:#393638}
             .hv-round-flag{position:absolute;right:8%;top:16%;width:.21em;height:29%;z-index:2;border-left:2px solid #fff1cb;filter:drop-shadow(1px 2px 0 #392637)}
@@ -1974,6 +1976,37 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             }
         }
 
+        function updateEncounterTimerLabel() {
+            if (!encounterTimerLabel?.isConnected) {
+                encounterClockSource?.classList.remove('hv-native-encounter-clock-hidden');
+                encounterClockSource = undefined;
+                return;
+            }
+            const pattern = /^\d{1,2}:\d{2}\s*\[\d{1,3}\]$/;
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            let node, chosen, chosenText, best = Infinity;
+            while ((node = walker.nextNode())) {
+                const value = (node.nodeValue ?? '').trim().replace(/\s+/g, ' ');
+                if (!pattern.test(value)) continue;
+                const el = node.parentElement;
+                if (!el || el.childElementCount || el.closest('.hv-hit-feedback-controls')) continue;
+                const rect = el.getBoundingClientRect();
+                if (!rect.width || rect.top < -2 || rect.top > 120 || rect.bottom > 140) continue;
+                const distance = Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2);
+                if (distance > Math.max(90, window.innerWidth * .18) || distance >= best) continue;
+                chosen = el; chosenText = value; best = distance;
+            }
+            if (encounterClockSource && encounterClockSource !== chosen) encounterClockSource.classList.remove('hv-native-encounter-clock-hidden');
+            encounterClockSource = chosen;
+            if (chosen) {
+                chosen.classList.add('hv-native-encounter-clock-hidden');
+                encounterTimerLabel.hidden = false;
+                if (encounterTimerLabel.textContent !== chosenText) encounterTimerLabel.textContent = chosenText;
+            } else {
+                encounterTimerLabel.hidden = true;
+            }
+        }
+
         function ensureHitFeedbackControls(parent) {
             if (hitControls?.parentElement === parent) return;
             hitControls?.remove();
@@ -1997,7 +2030,14 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 jpxPinEnabled = value; try { localStorage.setItem(jpxPinPreference, value ? 'on' : 'off'); } catch {}
                 syncJpxWidgetPin(grid, Array.from(grid?.querySelectorAll('.btm1[id^="mkey_"]') ?? []));
             });
+            encounterTimerLabel = document.createElement('span');
+            encounterTimerLabel.className = 'hv-hit-feedback-time';
+            encounterTimerLabel.hidden = true;
+            encounterTimerLabel.setAttribute('aria-label', isKorean ? '랜덤 인카운트 남은 시간' : 'Random encounter remaining time');
+            hitControls.append(encounterTimerLabel);
             parent.prepend(hitControls);
+            updateEncounterTimerLabel();
+            if (encounterClockPoll === undefined) encounterClockPoll = setInterval(updateEncounterTimerLabel, 1000);
         }
 
         function removeDamageMarker(marker) {
@@ -2491,9 +2531,21 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             queued = true;
             requestAnimationFrame(() => { queued = false; refresh(); });
         }
+        let viewportWidthSyncQueued = false;
         function syncBattleViewportWidth() {
-            const width = Math.floor(document.documentElement.clientWidth || window.innerWidth || 0);
-            if (width > 0) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
+            if (viewportWidthSyncQueued) return;
+            viewportWidthSyncQueued = true;
+            requestAnimationFrame(() => {
+                viewportWidthSyncQueued = false;
+                const width = Math.floor(document.documentElement.clientWidth || window.innerWidth || 0);
+                if (width <= 0) return;
+                const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
+                // Per-monitor DPI and scrollbar transitions can alternate by one CSS pixel.
+                // Ignore that noise to prevent the layout from nudging back and forth.
+                if (!current || Math.abs(width - current) >= 2) {
+                    document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
+                }
+            });
         }
         syncBattleViewportWidth();
         window.addEventListener('resize', () => { syncBattleViewportWidth(); schedule(); }, { passive:true });
