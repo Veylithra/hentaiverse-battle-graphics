@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.130
+// @version      1.6.131
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,8 +22,8 @@
     if (window[instanceKey]) return;
     window[instanceKey] = true;
 
-    // E-Hentai opens HentaiVerse as a popup. Keep the reference popup size;
-    // scale only non-battle page content when it exceeds the popup viewport.
+    // The reference screenshot is in physical pixels, while resizeTo uses CSS pixels.
+    // Convert by devicePixelRatio so high-DPI displays do not get a near-fullscreen popup.
     if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
         window.__hvBattlePopupResizeRequested = true;
         setTimeout(() => {
@@ -31,8 +31,11 @@
                 const screenArea = window.screen;
                 const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
                 const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const outerWidth = Math.min(2476, Math.max(1, availableWidth - 24));
-                const outerHeight = Math.min(1584, Math.max(1, availableHeight - 24));
+                const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
+                const targetWidth = Math.round(2476 / pixelRatio);
+                const targetHeight = Math.round(1584 / pixelRatio);
+                const outerWidth = Math.min(targetWidth, Math.max(1, availableWidth - 24));
+                const outerHeight = Math.min(targetHeight, Math.max(1, availableHeight - 24));
                 const originX = Number(screenArea.availLeft) || 0;
                 const originY = Number(screenArea.availTop) || 0;
                 window.resizeTo(outerWidth, outerHeight);
