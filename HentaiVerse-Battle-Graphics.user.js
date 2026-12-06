@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.113
+// @version      1.6.114
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -284,12 +284,14 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             "elite-spike": "data:image/gif;base64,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",
         };
         const cards = new Map();
+        const nativeCardHomes = new Map();
         let grid;
         let enabled = true;
         let queued = false;
         let previousRows = [];
         let compactBattleLayout;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
+        const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','max-width','margin','z-index'];
         let damageLog;
         let damageSnapshot = [];
         const damageRoster = new Map();
@@ -741,13 +743,16 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 .hv-compact-battle-layout{grid-template-columns:minmax(0,1fr)}
                 .hv-compact-battle-layout > #battle_right{grid-column:1}
             }
-            .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;overflow:visible!important}
+            .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:8px}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
             .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:7px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
-            .hv-battle-grid>.hv-jpx-grid-pinned{position:relative!important;inset:auto!important;float:none!important;grid-column:3!important;grid-row:var(--hv-jpx-grid-row,4)!important;order:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:start!important;z-index:30!important}
+            .hv-battle-grid>.hv-jpx-grid-pinned{position:relative!important;inset:auto!important;float:none!important;grid-column:3!important;grid-row:var(--hv-jpx-grid-row,5)!important;order:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:start!important;z-index:30!important}
+            .hv-monster-effect-layer{position:absolute;inset:0;z-index:240;overflow:visible;pointer-events:none;contain:layout style}
+            .hv-monster-effect-layer .hv-element-impact{position:absolute;z-index:1}
+            .hv-monster-effect-layer .hv-battle-damage{position:absolute;z-index:2}
             .hv-battle-card:hover{outline:2px solid #d9ae68;outline-offset:0}
-            .hv-battle-card> :not(.hv-battle-face,.hv-battle-damage-layer,.btm6){opacity:0!important}
+            .hv-battle-card> :not(.hv-battle-face,.hv-battle-damage-layer,.hv-monster-effect-layer,.btm6){opacity:0!important}
             .hv-battle-card>.btm6{position:absolute!important;top:auto!important;bottom:38px!important;left:7px!important;right:7px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:auto!important;min-width:0!important;max-width:none!important;height:15px!important;overflow:hidden!important;padding:0!important;z-index:3;pointer-events:none}.hv-battle-card>.btm6 img{display:block!important;flex:0 0 auto!important;width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important;object-fit:contain!important;margin:0!important}
             .hv-battle-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding-bottom:3px;border-radius:6px;overflow:visible;isolation:isolate;pointer-events:none;color:#fff4dc;font:600 11px/1.15 "Malgun Gothic",sans-serif}
             .hv-battle-portrait{position:absolute;inset:0 0 27px;z-index:-1;border-radius:inherit;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#29304a,#151a2a 63%,#101320)}
@@ -1005,7 +1010,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             .hv-shortcut-dock{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:1px;min-width:0;padding:3px 0 0;border-top:1px solid #c9b2e029}
             .hv-shortcut-dock[hidden]{display:none}
             .hv-shortcut-dock button{display:grid;flex:0 0 auto;place-items:center;border:0;cursor:pointer;padding:1px;background:none;border-radius:5px}
-            .hv-shortcut-dock img{width:27px;height:27px;object-fit:contain;display:block;border-radius:5px;box-shadow:0 2px 5px #07060b}
+            .hv-shortcut-dock img{width:13.5px;height:13.5px;object-fit:contain;display:block;border-radius:3px;box-shadow:0 1px 3px #07060b}
             .hv-shortcut-dock button:hover,.hv-shortcut-dock button:focus-visible{background:#352c43;border-color:#e9bd85;outline-offset:-2px}
             .hv-native-shortcut-shadow{visibility:hidden!important;position:absolute!important;pointer-events:none!important}
             .hv-resource-original{justify-self:start;color:#dce0ef;background:#26283a;border:1px solid #48435c;border-radius:6px;padding:5px 8px;cursor:pointer}
@@ -1044,6 +1049,10 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             if (!jpxDockedWidget) return;
             jpxDockedWidget.classList.remove('hv-jpx-grid-pinned');
             jpxDockedWidget.style.removeProperty('--hv-jpx-grid-row');
+            for (const [property, saved] of Object.entries(jpxWidgetHome?.styles ?? {})) {
+                if (saved.value) jpxDockedWidget.style.setProperty(property, saved.value, saved.priority);
+                else jpxDockedWidget.style.removeProperty(property);
+            }
             if (jpxWidgetHome?.parent?.isConnected) {
                 const next = jpxWidgetHome.next?.parentElement === jpxWidgetHome.parent ? jpxWidgetHome.next : null;
                 jpxWidgetHome.parent.insertBefore(jpxDockedWidget, next);
@@ -1059,15 +1068,15 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             if (jpxDockedWidget !== widget) {
                 restoreJpxWidget();
                 jpxDockedWidget = widget;
-                jpxWidgetHome = { parent:widget.parentElement, next:widget.nextSibling };
+                const styles = Object.fromEntries(jpxLayoutProperties.map(property => [property, {
+                    value:widget.style.getPropertyValue(property), priority:widget.style.getPropertyPriority(property),
+                }]));
+                jpxWidgetHome = { parent:widget.parentElement, next:widget.nextSibling, styles };
             }
             if (widget.parentElement !== parent) parent.append(widget);
             widget.classList.add('hv-jpx-grid-pinned');
-            const slots = nativeCards.map(monsterSlot).filter(slot => Number.isInteger(slot) && slot >= 0);
-            const lastSlot = slots.length ? Math.max(...slots) : -1;
-            let row = Math.floor(lastSlot / 3) + 2;
-            if (slots.some(slot => Math.floor(slot / 3) + 2 === row && slot % 3 === 2)) row++;
-            widget.style.setProperty('--hv-jpx-grid-row', String(row));
+            const pinnedStyles = {position:'relative',inset:'auto',float:'none','grid-column':'3','grid-row':'5',order:'0',width:'100%','max-width':'100%',margin:'0', 'z-index':'30'};
+            for (const [property, value] of Object.entries(pinnedStyles)) widget.style.setProperty(property, value, 'important');
         }
 
         function clearGrid() {
@@ -1078,14 +1087,24 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             damageLayer = undefined;
             for (const layer of grid?.querySelectorAll('.hv-battle-damage-layer') ?? []) layer.remove();
             activeDamageMarkers.clear();
-            grid?.classList.remove('hv-battle-grid');
-            grid = undefined;
             for (const [card, face] of cards) {
+                for (const layer of card.querySelectorAll('.hv-monster-effect-layer')) layer.remove();
                 face.root.remove();
                 card.classList.remove('hv-battle-card', 'hv-battle-defeated');
+                delete card.dataset.rarity;
+                delete card.dataset.monsterName;
+                delete card.dataset.monsterRarity;
                 for (const property of ['--hv-hit-stack','--hv-monster-column','--hv-monster-row']) card.style.removeProperty(property);
             }
             cards.clear();
+            for (const [card, home] of Array.from(nativeCardHomes.entries()).reverse()) {
+                if (!card.isConnected || !home.parent?.isConnected) continue;
+                const next = home.next?.parentElement === home.parent ? home.next : null;
+                home.parent.insertBefore(card, next);
+            }
+            nativeCardHomes.clear();
+            grid?.remove();
+            grid = undefined;
         }
 
         function restoreBuffPane() {
@@ -1725,6 +1744,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         let combatAudioContext, combatAudioBuffers, combatAudioLoading;
         let nextCombatSoundAt = 0, activeImpactEffects = 0;
         const activeImpactByTarget = new WeakMap();
+        const monsterEffectLayers = new WeakMap();
         let latestCombatAction = { kind:'normal', at:0 };
         function unlockCombatAudio() {
             const AudioContextType = window.AudioContext || window.webkitAudioContext;
@@ -1832,8 +1852,19 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             sprite.classList.remove(className); void sprite.offsetWidth; sprite.classList.add(className);
             setTimeout(() => sprite.classList.remove(className), duration);
         }
+        function getMonsterEffectLayer(target) {
+            let layer = monsterEffectLayers.get(target);
+            if (!layer?.isConnected || layer.parentElement !== target) {
+                layer = document.createElement('div');
+                layer.className = 'hv-monster-effect-layer';
+                layer.setAttribute('aria-hidden', 'true');
+                target.append(layer);
+                monsterEffectLayers.set(target, layer);
+            }
+            return layer;
+        }
         function showImpactEffect(target, element, incoming = false, action = 'normal') {
-            if (!hitEffectEnabled || !damageLayer?.isConnected || !target?.isConnected) return;
+            if (!hitEffectEnabled || !target?.isConnected) return;
             const bounds = target.getBoundingClientRect();
             if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight || bounds.right < 0 || bounds.left > innerWidth) return;
             if (incoming) {
@@ -1858,17 +1889,15 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 : Math.min(270, Math.max(150, bounds.width * (action === 'physicalSkill' ? 0.94 : 0.88)));
             const height = theme === 'holy' && !incoming ? Math.min(92, Math.max(70, width * 0.72))
                 : Math.min(incoming ? 220 : 196, Math.max(118, width * 0.74));
-            const healthBar = !incoming ? target.querySelector('.hv-battle-health') : null;
-            const healthBounds = healthBar?.getBoundingClientRect();
-            const centerX = healthBounds?.width ? healthBounds.left + healthBounds.width * 0.5 : bounds.left + bounds.width * 0.5;
-            const centerY = healthBounds?.height ? healthBounds.top + healthBounds.height * 0.5
-                : bounds.top + bounds.height * (incoming ? 0.67 : theme === 'physical' ? 0.78 : theme === 'holy' ? 0.78 : 0.57);
+            const nameBounds = target.querySelector('.hv-battle-name')?.getBoundingClientRect();
+            const centerX = nameBounds?.width ? nameBounds.left + nameBounds.width * 0.5 : bounds.left + bounds.width * 0.5;
+            const centerY = nameBounds?.height ? nameBounds.top + nameBounds.height * 0.5 : bounds.top + bounds.height * 0.38;
             const effect = document.createElement('div');
             effect.className = 'hv-element-impact';
             effect.dataset.element = theme;
             effect.dataset.action = action;
             effect.setAttribute('aria-hidden', 'true');
-            effect.style.left = centerX + 'px'; effect.style.top = centerY + 'px';
+            effect.style.left = `${centerX - bounds.left}px`; effect.style.top = `${centerY - bounds.top}px`;
             effect.style.width = width + 'px'; effect.style.height = height + 'px';
             if (theme === 'physical') {
                 const burst = document.createElement('span'); burst.className = 'hv-element-hitburst'; effect.append(burst);
@@ -1902,7 +1931,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 addPath('M9 46Q18 23 32 32T55 18M9 52Q18 29 32 38T55 24','none');
                 addPath('M28 16 35 25 30 33 39 40 34 49','none');
             }
-            sigil.append(svg); effect.append(sigil); damageLayer.append(effect); activeImpactEffects++;
+            sigil.append(svg); effect.append(sigil); getMonsterEffectLayer(target).append(effect); activeImpactEffects++;
             const timer = setTimeout(() => {
                 effect.remove();
                 if (activeImpactByTarget.get(target)?.effect === effect) activeImpactByTarget.delete(target);
@@ -1946,16 +1975,19 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             marker.remove();
         }
 
+        function queueCombatVisuals(hits, playerHits) {
+            if (!hits.length && !playerHits.length) return;
+            if (hits.length) schedule();
+            requestAnimationFrame(() => {
+                showDamageBatch(hits);
+                showPlayerDamageBatch(playerHits);
+            });
+        }
+
         function showDamageBatch(hits) {
             if (!hits.length) return;
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (!damageLayer?.isConnected) {
-                damageLayer = document.createElement('div');
-                damageLayer.className = 'hv-battle-damage-layer';
-                damageLayer.setAttribute('aria-hidden', 'true');
-                document.body.append(damageLayer);
-            }
-            const fragment = document.createDocumentFragment();
+            const fragments = new Map();
             const markers = [];
             const batch = hits;
             const boundsByCard = new Map();
@@ -1966,34 +1998,29 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight ||
                     bounds.right < 0 || bounds.left > innerWidth) continue;
                 if (!effectedCards.has(card)) { showImpactEffect(card, element, false, action); effectedCards.add(card); }
+                const effectLayer = getMonsterEffectLayer(card);
                 queueCombatHitSound(element, amount, action, hitIndex === batch.length - 1);
                 const marker = document.createElement('span');
                 marker.className = critical ? 'hv-battle-damage hv-battle-crit' : 'hv-battle-damage';
-                marker.dataset.target = card.id;
+                marker.dataset.target = card.dataset.monsterName || card.id;
                 const type = element?.toLowerCase();
                 if (type) marker.dataset.element = ({ electric:'elec', electrical:'elec', lightning:'elec', ice:'cold', frost:'cold', flame:'fire', divine:'holy', darkness:'dark' })[type] ?? type;
-                const slot = monsterSlot(card);
-                const column = slot % 3;
-                const row = Math.floor(slot / 3);
-                const firstRowCard = Array.from(grid?.querySelectorAll('.hv-battle-card') ?? [])
-                    .find(candidate => monsterSlot(candidate) === column);
-                const firstHealth = firstRowCard?.querySelector('.hv-battle-health')?.getBoundingClientRect();
-                const firstBounds = firstRowCard?.getBoundingClientRect();
-                const firstHealthCenterY = firstHealth?.height ? firstHealth.top + firstHealth.height / 2
-                    : firstBounds ? firstBounds.bottom - 38 : bounds.top + bounds.height * .74;
-                const hitPointY = firstHealthCenterY + row * 148;
-                marker.style.left = `${bounds.left + bounds.width / 2}px`;
-                marker.style.top = `${hitPointY}px`;
+                const nameBounds = card.querySelector('.hv-battle-name')?.getBoundingClientRect();
+                const hitX = nameBounds?.width ? nameBounds.left + nameBounds.width * .5 : bounds.left + bounds.width * .5;
+                const hitY = nameBounds?.height ? nameBounds.top + nameBounds.height * .5 : bounds.top + bounds.height * .38;
+                marker.style.left = `${hitX - bounds.left}px`;
+                marker.style.top = `${hitY - bounds.top}px`;
                 const position = (Math.random() + lane * .38196601125) % 1;
                 marker.style.setProperty('--hv-drift', `${(position - .5) * bounds.width * .5}px`);
                 marker.style.setProperty('--hv-spin', `${lane % 2 ? 5 : -5}deg`);
                 if (!reducedMotion) marker.style.animationDelay = `${Math.min(lane * 5, 20)}ms`;
                 marker.textContent = `−${damageNumber.format(Number(amount.replaceAll(',', '')))}`;
-                fragment.append(marker);
+                if (!fragments.has(effectLayer)) fragments.set(effectLayer, document.createDocumentFragment());
+                fragments.get(effectLayer).append(marker);
                 markers.push(marker);
                 activeDamageMarkers.add(marker);
             }
-            damageLayer.append(fragment);
+            for (const [layer, fragment] of fragments) layer.append(fragment);
             // Keep the full batch visible; each marker expires on its own timer.
             if (markers.length) setTimeout(() => markers.forEach(removeDamageMarker), reducedMotion ? 900 : 1040);
         }
@@ -2251,8 +2278,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 lanes.set(card, lane + 1);
                 hits.push({ card, lane, amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action:performance.now() - latestCombatAction.at < 1800 ? latestCombatAction.kind : 'normal' });
             }
-            showDamageBatch(hits);
-            showPlayerDamageBatch(playerHits);
+            queueCombatVisuals(hits, playerHits);
             if (playerHits.length) playAvatarHit();
         }
 
@@ -2264,9 +2290,18 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 observePlayerHealth();
             }
             if (!battle && !roundTrack) updateStamina(false);
+            if (grid && !grid.isConnected) clearGrid();
             const nativeCards = Array.from(battle?.querySelectorAll('.btm1[id^="mkey_"]') ?? []);
-            const parent = nativeCards[0]?.parentElement;
-            const supported = Boolean(parent && nativeCards.every(card => card.parentElement === parent));
+            if (enabled && grid?.isConnected) {
+                for (const card of nativeCards) {
+                    if (card.parentElement === grid) continue;
+                    if (!nativeCardHomes.has(card)) nativeCardHomes.set(card, { parent:card.parentElement, next:card.nextSibling });
+                    grid.append(card);
+                }
+            }
+            const sourceParent = nativeCards[0]?.parentElement;
+            let parent = grid?.isConnected ? grid : sourceParent;
+            const supported = Boolean(parent && nativeCards.length && nativeCards.every(card => card.parentElement === parent));
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             updateButton(supported || Boolean(roundTrack?.isConnected));
             const player = document.getElementById('battle_left');
@@ -2305,7 +2340,15 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             }
             if (grid !== parent) {
                 clearGrid();
-                grid = parent;
+                const homeParent = parent;
+                grid = document.createElement('div');
+                grid.className = 'hv-battle-grid';
+                homeParent.insertBefore(grid, nativeCards[0]);
+                for (const card of nativeCards) {
+                    nativeCardHomes.set(card, { parent:card.parentElement, next:card.nextSibling });
+                    grid.append(card);
+                }
+                parent = grid;
                 grid.classList.add('hv-battle-grid');
             }
             ensureHitFeedbackControls(parent);
@@ -2343,6 +2386,8 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 const artwork = randomMonsterPortrait(identity, name);
                 const artKey = eliteMonsterPortraitKey(name) ?? '';
                 const rarity = artKey.startsWith('rare-') ? 'rare' : artKey.startsWith('elite-') ? 'elite' : '';
+                card.dataset.monsterName = name;
+                card.dataset.monsterRarity = rarity || 'normal';
                 face.portrait.dataset.rarity = rarity;
                 card.dataset.rarity = rarity;
                 const portraitSrc = eliteMonsterPortraitArt[artwork] ?? activePortraitArt()[artwork];
