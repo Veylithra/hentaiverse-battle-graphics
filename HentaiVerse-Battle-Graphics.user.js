@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.127
+// @version      1.6.128
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,8 +22,8 @@
     if (window[instanceKey]) return;
     window[instanceKey] = true;
 
-    // E-Hentai opens HentaiVerse as a popup. Match the reference capture's proportion
-    // of the screen so Windows display scaling cannot enlarge it; normal tabs stay alone.
+    // E-Hentai opens HentaiVerse as a popup. Match the reference window at 100% zoom;
+    // clamp it to the available work area and leave normal Chrome tabs unchanged.
     if (window.opener && window.opener !== window && !window.__hvBattlePopupResizeRequested) {
         window.__hvBattlePopupResizeRequested = true;
         setTimeout(() => {
@@ -31,8 +31,8 @@
                 const screenArea = window.screen;
                 const availableWidth = Math.max(1, Number(screenArea.availWidth) || 1860);
                 const availableHeight = Math.max(1, Number(screenArea.availHeight) || 1080);
-                const outerWidth = Math.max(1, Math.round(availableWidth * 0.503));
-                const outerHeight = Math.max(1, Math.round(availableHeight * 0.624));
+                const outerWidth = Math.min(2481, Math.max(1, availableWidth - 24));
+                const outerHeight = Math.min(1588, Math.max(1, availableHeight - 24));
                 const originX = Number(screenArea.availLeft) || 0;
                 const originY = Number(screenArea.availTop) || 0;
                 window.resizeTo(outerWidth, outerHeight);
