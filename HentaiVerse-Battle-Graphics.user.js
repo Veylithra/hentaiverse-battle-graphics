@@ -1,8 +1,8 @@
-// ==UserScript==
+﻿// ==UserScript==
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.114
+// @version      1.6.115
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -226,7 +226,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         try { hitEffectEnabled = localStorage.getItem(hitEffectPreference) !== 'off'; } catch {}
         try { jpxPinEnabled = localStorage.getItem(jpxPinPreference) !== 'off'; } catch {}
         let hitControls;
-        let jpxDockedWidget, jpxWidgetHome;
+        let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
         try { const saved = localStorage.getItem(artVersionPreference); if (['short','400'].includes(saved)) selectedArtVersion = saved; } catch {}
         artVersionSelect.value = selectedArtVersion;
@@ -291,7 +291,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         let previousRows = [];
         let compactBattleLayout;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
-        const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','max-width','margin','z-index'];
+        const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','height','min-height','max-height','max-width','margin','z-index','transform','overflow'];
         let damageLog;
         let damageSnapshot = [];
         const damageRoster = new Map();
@@ -743,10 +743,13 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 .hv-compact-battle-layout{grid-template-columns:minmax(0,1fr)}
                 .hv-compact-battle-layout > #battle_right{grid-column:1}
             }
-            .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:8px}
+            .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;min-height:var(--hv-grid-min-height,0px);overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
-            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:7px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
+            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
+            .hv-battle-grid>.hv-jpx-slot-12{grid-column:3!important;grid-row:5!important;order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:var(--hv-monster-height)!important;min-height:var(--hv-monster-height)!important;max-height:var(--hv-monster-height)!important;justify-self:stretch!important;align-self:stretch!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
+            .hv-jpx-slot-12>#ctrl-widget,.hv-jpx-slot-12>.jpx-control-widget{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;transform:none!important;overflow:auto!important}
+            .hv-jpx-slot-12 .jpx-control-widget{position:static!important;inset:auto!important;float:none!important;box-sizing:border-box!important;max-width:100%!important}
             .hv-battle-grid>.hv-jpx-grid-pinned{position:relative!important;inset:auto!important;float:none!important;grid-column:3!important;grid-row:var(--hv-jpx-grid-row,5)!important;order:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:start!important;z-index:30!important}
             .hv-monster-effect-layer{position:absolute;inset:0;z-index:240;overflow:visible;pointer-events:none;contain:layout style}
             .hv-monster-effect-layer .hv-element-impact{position:absolute;z-index:1}
@@ -1046,24 +1049,34 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
 
 
         function restoreJpxWidget() {
-            if (!jpxDockedWidget) return;
-            jpxDockedWidget.classList.remove('hv-jpx-grid-pinned');
-            jpxDockedWidget.style.removeProperty('--hv-jpx-grid-row');
-            for (const [property, saved] of Object.entries(jpxWidgetHome?.styles ?? {})) {
-                if (saved.value) jpxDockedWidget.style.setProperty(property, saved.value, saved.priority);
-                else jpxDockedWidget.style.removeProperty(property);
+            if (jpxDockedWidget) {
+                jpxDockedWidget.classList.remove('hv-jpx-grid-pinned');
+                jpxDockedWidget.style.removeProperty('--hv-jpx-grid-row');
+                for (const [property, saved] of Object.entries(jpxWidgetHome?.styles ?? {})) {
+                    if (saved.value) jpxDockedWidget.style.setProperty(property, saved.value, saved.priority);
+                    else jpxDockedWidget.style.removeProperty(property);
+                }
+                if (jpxWidgetHome?.parent?.isConnected) {
+                    const next = jpxWidgetHome.next?.parentElement === jpxWidgetHome.parent ? jpxWidgetHome.next : null;
+                    jpxWidgetHome.parent.insertBefore(jpxDockedWidget, next);
+                }
             }
-            if (jpxWidgetHome?.parent?.isConnected) {
-                const next = jpxWidgetHome.next?.parentElement === jpxWidgetHome.parent ? jpxWidgetHome.next : null;
-                jpxWidgetHome.parent.insertBefore(jpxDockedWidget, next);
-            }
+            jpxSlot12?.remove();
+            jpxSlot12 = undefined;
             jpxDockedWidget = undefined;
             jpxWidgetHome = undefined;
         }
 
-        function syncJpxWidgetPin(parent, nativeCards = []) {
-            const widget = Array.from(document.querySelectorAll(jpxWidgetSelector))
-                .find(node => node.isConnected && !node.closest('.hv-battle-grid .hv-battle-card'));
+        function findJpxWidget() {
+            const candidates = Array.from(document.querySelectorAll(jpxWidgetSelector))
+                .filter(node => node.isConnected && !node.closest('.hv-battle-grid .hv-battle-card'));
+            return candidates.find(node => node.id === 'ctrl-widget') ??
+                candidates.find(node => !candidates.some(other => other !== node && other.contains(node))) ??
+                candidates[0];
+        }
+
+        function syncJpxWidgetPin(parent) {
+            const widget = findJpxWidget();
             if (!jpxPinEnabled || !parent || !widget) { restoreJpxWidget(); return; }
             if (jpxDockedWidget !== widget) {
                 restoreJpxWidget();
@@ -1073,10 +1086,26 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 }]));
                 jpxWidgetHome = { parent:widget.parentElement, next:widget.nextSibling, styles };
             }
-            if (widget.parentElement !== parent) parent.append(widget);
+            if (!jpxSlot12?.isConnected || jpxSlot12.parentElement !== parent) {
+                jpxSlot12?.remove();
+                jpxSlot12 = document.createElement('div');
+                jpxSlot12.className = 'hv-jpx-slot-12';
+                jpxSlot12.setAttribute('aria-label', 'JPX 12번 슬롯');
+                parent.append(jpxSlot12);
+            }
+            if (widget.parentElement !== jpxSlot12) jpxSlot12.append(widget);
             widget.classList.add('hv-jpx-grid-pinned');
-            const pinnedStyles = {position:'relative',inset:'auto',float:'none','grid-column':'3','grid-row':'5',order:'0',width:'100%','max-width':'100%',margin:'0', 'z-index':'30'};
-            for (const [property, value] of Object.entries(pinnedStyles)) widget.style.setProperty(property, value, 'important');
+            const pinnedStyles = {
+                position:'relative', inset:'auto', top:'auto', right:'auto', bottom:'auto', left:'auto',
+                float:'none', 'grid-column':'auto', 'grid-row':'auto', order:'0', width:'100%', height:'100%',
+                'min-height':'0', 'max-height':'100%', 'max-width':'100%', margin:'0', 'z-index':'1',
+                transform:'none', overflow:'auto',
+            };
+            for (const [property, value] of Object.entries(pinnedStyles)) {
+                if (widget.style.getPropertyValue(property) !== value || widget.style.getPropertyPriority(property) !== 'important') {
+                    widget.style.setProperty(property, value, 'important');
+                }
+            }
         }
 
         function clearGrid() {
@@ -2352,7 +2381,14 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 grid.classList.add('hv-battle-grid');
             }
             ensureHitFeedbackControls(parent);
-            syncJpxWidgetPin(parent, nativeCards);
+            syncJpxWidgetPin(parent);
+            const playerBounds = document.getElementById('battle_left')?.getBoundingClientRect();
+            const gridBounds = parent.getBoundingClientRect();
+            if (playerBounds && gridBounds.width) {
+                const alignedHeight = Math.max(0, Math.ceil(playerBounds.bottom - gridBounds.top));
+                const value = `${alignedHeight}px`;
+                if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
+            }
             const columns = 3;
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
@@ -2369,6 +2405,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
                 if (match && !spawned.has(match[1])) spawned.set(match[1], match[2]);
             }
             nativeCards.forEach((card, index) => {
+                card.classList.add('hv-battle-card');
                 const placement = {
                     '--hv-hit-stack':nativeCards.length - index + 2,
                     '--hv-monster-column':index % columns + 1,
@@ -2453,7 +2490,9 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             queued = true;
             requestAnimationFrame(() => { queued = false; refresh(); });
         }
-        window.addEventListener('jpx_ctrlWidget_update', () => { requestAnimationFrame(() => syncAvatar()); });
+        window.addEventListener('resize', schedule, { passive:true });
+        window.visualViewport?.addEventListener('resize', schedule, { passive:true });
+        window.addEventListener('jpx_ctrlWidget_update', () => { requestAnimationFrame(() => { syncAvatar(); schedule(); }); });
 
         button.addEventListener('click', () => {
             enabled = !enabled;
@@ -2477,8 +2516,11 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
             for (const record of records) {
                 const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
                 if (element?.closest('.hv-battle-face, .hv-round-track, .hv-battle-damage-layer') && !element?.closest('#pane_effects')) continue;
-                if (record.attributeName === 'class' && !element?.closest(`${battleMenuSelector},${jpxWidgetSelector}`) && !element?.querySelector(battleMenuSelector)) continue;
                 const changedNodes = [...record.addedNodes, ...record.removedNodes];
+                const monsterCardChanged = Boolean(element?.matches('.btm1[id^="mkey_"]') || element?.closest('.btm1[id^="mkey_"]') || changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches('.btm1[id^="mkey_"]') || node.querySelector('.btm1[id^="mkey_"]'))));
+                if (monsterCardChanged) { schedule(); continue; }
+                if (element?.closest(jpxWidgetSelector)) { schedule(); continue; }
+                if (record.attributeName === 'class' && !element?.closest(`${battleMenuSelector},${jpxWidgetSelector}`) && !element?.querySelector(battleMenuSelector)) continue;
                 const changedLegacyText = changedNodes.some(node =>
                     (node.textContent?.length ?? 0) < 500 && visibleStyle.test(node.textContent ?? ''));
                 if (element?.closest(`#textlog, #battle_right, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}`) || element?.closest(staminaSelector) ||
@@ -2610,7 +2652,7 @@ const avatar400BottomOffsets = {"saint":[1,0,1,35,1,4],"dark-witch":[2,1,1,44,9,
         #hv-battle-controls .hv-graphics-avatar-choice>label[hidden]{display:none!important}
         #hv-battle-controls .hv-scene-caption{margin-left:2px}
         #hv-battle-controls select{max-width:min(185px,40vw);background:#fff7eb;color:#29221d;border:1px solid #b8aa96;font:inherit}
-        #hv-battle-controls .hv-art-version-select{max-width:78px}\n        #hv-battle-controls .hv-avatar-job-select{width:92px;max-width:92px}
+        #hv-battle-controls .hv-art-version-select{max-width:78px}\r\n        #hv-battle-controls .hv-avatar-job-select{width:92px;max-width:92px}
     `;
     document.head.append(controlStyle);
     document.body.append(control);
