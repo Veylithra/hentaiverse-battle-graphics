@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.167
+// @version      1.6.169
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -22,6 +22,7 @@
     const mobileViewportUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
         (/MacIntel/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
     if (mobileViewportUA) {
+        document.documentElement.classList.add('hv-mobile-battle-width');
         const applyMobileViewport = () => {
             const head = document.head;
             if (!head) return false;
@@ -983,6 +984,10 @@
         style.textContent = `
             .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:100vh;height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
             body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:min(100%,var(--hv-page-width,100vw))!important;max-width:min(100%,var(--hv-page-width,100vw))!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
+            html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important}
+            html.hv-mobile-battle-width body{overflow-x:hidden!important}
+            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:100vw!important;max-width:100vw!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
+            html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
             .hv-compact-battle-layout > :not(#battle_left,#battle_right){grid-column:1/-1}
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
@@ -1319,12 +1324,19 @@
         function findJpxWidget() {
             const candidates = Array.from(document.querySelectorAll(jpxWidgetSelector))
                 .filter(node => node.isConnected && !node.closest('.hv-battle-grid .hv-battle-card'));
-            return candidates.find(node => node.id === 'ctrl-widget') ??
-                candidates.find(node => !candidates.some(other => other !== node && other.contains(node))) ??
-                candidates[0];
+            if (!candidates.length) return null;
+            const visible = candidates.filter(node => {
+                const style = getComputedStyle(node);
+                const bounds = node.getBoundingClientRect();
+                return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0 &&
+                    bounds.width > 0 && bounds.height > 0;
+            });
+            const pool = visible.length ? visible : candidates;
+            return pool.find(node => node.id === 'ctrl-widget') ??
+                pool.find(node => !pool.some(other => other !== node && other.contains(node))) ?? pool[0];
         }
 
-        function syncJpxWidgetPin(parent) {
+        function syncJpxWidgetPin(parent, monsterCards = undefined) {
             const widget = findJpxWidget();
             if (!jpxPinEnabled || !parent || !widget) { restoreJpxWidget(); return; }
             if (jpxDockedWidget !== widget) {
@@ -1342,8 +1354,11 @@
                 jpxSlot12.setAttribute('aria-label', 'JPX 12번 슬롯');
                 parent.append(jpxSlot12);
             }
-            const columns = Math.max(1, Number.parseInt(getComputedStyle(parent).getPropertyValue('--hv-monster-columns'), 10) || 3);
-            const cardCount = parent.querySelectorAll('.btm1[id^="mkey_"]').length;
+            const layout = getComputedStyle(parent);
+            const renderedColumns = layout.gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length;
+            const configuredColumns = Number.parseInt(layout.getPropertyValue('--hv-monster-columns'), 10) || 3;
+            const columns = Math.max(1, renderedColumns || configuredColumns);
+            const cardCount = monsterCards?.length ?? parent.querySelectorAll('.btm1[id^="mkey_"]').length;
             const nextSlot = cardCount + 1;
             const bottomRightSlot = Math.ceil(nextSlot / columns) * columns;
             const widgetColumn = ((bottomRightSlot - 1) % columns) + 1;
@@ -1351,7 +1366,11 @@
             parent.style.setProperty('--hv-jpx-grid-column', String(widgetColumn));
             parent.style.setProperty('--hv-jpx-grid-row', String(widgetRow));
             jpxSlot12.style.setProperty('grid-column', String(widgetColumn), 'important');
+            jpxSlot12.style.setProperty('grid-column-start', String(widgetColumn), 'important');
+            jpxSlot12.style.setProperty('grid-column-end', String(widgetColumn + 1), 'important');
             jpxSlot12.style.setProperty('grid-row', String(widgetRow), 'important');
+            jpxSlot12.style.setProperty('grid-row-start', String(widgetRow), 'important');
+            jpxSlot12.style.setProperty('grid-row-end', String(widgetRow + 1), 'important');
             if (widget.parentElement !== jpxSlot12) jpxSlot12.append(widget);
             widget.classList.add('hv-jpx-grid-pinned');
             const pinnedStyles = {
@@ -2726,7 +2745,7 @@
                 grid.classList.add('hv-battle-grid');
             }
             ensureHitFeedbackControls(parent);
-            syncJpxWidgetPin(parent);
+            syncJpxWidgetPin(parent, nativeCards);
             const playerBounds = document.getElementById('battle_left')?.getBoundingClientRect();
             const gridBounds = parent.getBoundingClientRect();
             if (playerBounds && gridBounds.width) {
@@ -2744,7 +2763,7 @@
                 if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
                     parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
             } else if (parent.style.getPropertyValue('grid-template-columns')) parent.style.removeProperty('grid-template-columns');
-            syncJpxWidgetPin(parent);
+            syncJpxWidgetPin(parent, nativeCards);
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
                 face.root.remove();
