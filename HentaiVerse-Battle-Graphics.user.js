@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.149
+// @version      1.6.150
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -68,10 +68,7 @@
             }).catch(() => {});
         }
         function unlockAudio() {
-            if (!pendingBeep) {
-                try { getAudioContext()?.resume().catch(() => {}); } catch {}
-                return;
-            }
+            if (!pendingBeep) return;
             const context = getAudioContext();
             if (!context) return;
             context.resume().then(() => {
@@ -1949,15 +1946,22 @@
         const monsterEffectLayers = new WeakMap();
         let latestCombatAction = { kind:'normal', at:0 };
         const maxCombatSoundDelayMs = 180;
-        let pendingSkillSound;
-        function flushPendingSkillSound() {
-            if (!pendingSkillSound || !combatAudioContext || combatAudioContext.state !== 'running') return;
-            const pending = pendingSkillSound;
-            pendingSkillSound = undefined;
-            if (performance.now() - pending.at > maxCombatSoundDelayMs) return;
-            playSkillUseSoundNow(pending.kind);
+        let pendingSkillSound, pendingCombatHitSound;
+        function flushPendingCombatSounds() {
+            if (!combatAudioContext || combatAudioContext.state !== 'running') return;
+            const now = performance.now();
+            if (pendingSkillSound) {
+                const pending = pendingSkillSound;
+                pendingSkillSound = undefined;
+                if (now - pending.at <= maxCombatSoundDelayMs) playSkillUseSoundNow(pending.kind);
+            }
+            if (pendingCombatHitSound) {
+                const pending = pendingCombatHitSound;
+                pendingCombatHitSound = undefined;
+                if (now - pending.at <= maxCombatSoundDelayMs) playCombatHitSoundNow(pending.cue);
+            }
         }
-        function unlockCombatAudio() {
+        function unlockCombatAudio(event) {
             const AudioContextType = window.AudioContext || window.webkitAudioContext;
             if (!AudioContextType || !hitSoundEnabled) return;
             if (combatAudioContext?.state === 'closed') {
@@ -1969,13 +1973,21 @@
             catch { combatAudioContext ??= new AudioContextType(); }
             if (combatAudioContext.state !== 'running') {
                 const context = combatAudioContext;
+                if (event?.isTrusted) {
+                    try {
+                        const source = context.createBufferSource();
+                        source.buffer = context.createBuffer(1, 1, context.sampleRate);
+                        source.connect(context.destination);
+                        source.start(0);
+                    } catch {}
+                }
                 try {
                     context.resume().then(() => {
-                        if (context === combatAudioContext && context.state === 'running') flushPendingSkillSound();
+                        if (context === combatAudioContext && context.state === 'running') flushPendingCombatSounds();
                     }).catch(() => {});
                 } catch {}
             } else {
-                flushPendingSkillSound();
+                flushPendingCombatSounds();
             }
             if (!combatAudioLoading && !combatAudioBuffers) {
                 const context = combatAudioContext;
@@ -2058,8 +2070,9 @@
         function playCombatHitSoundNow(cue) {
             if (!hitSoundEnabled) return;
             if (!combatAudioContext || combatAudioContext.state !== 'running') {
+                pendingCombatHitSound = { cue, at:performance.now() };
                 unlockCombatAudio();
-                return; // Never play a stale impact later after audio resumes.
+                return; // Keep only a fresh hit while mobile audio unlocks.
             }
             if (activeCombatVoices.size >= 3) return;
             const now = combatAudioContext.currentTime;
@@ -2215,13 +2228,13 @@
             const addToggle = (label, initial, changed) => {
                 const wrap = document.createElement('label'), input = document.createElement('input');
                 input.type = 'checkbox'; input.checked = initial;
-                input.addEventListener('change', () => changed(input.checked));
+                input.addEventListener('change', event => changed(input.checked, event));
                 wrap.append(input, document.createTextNode(label)); hitControls.append(wrap);
             };
-            addToggle(labels.soundHits, hitSoundEnabled, value => {
+            addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
                 hitSoundEnabled = value; try { localStorage.setItem(hitSoundPreference, value ? 'on' : 'off'); } catch {}
-                if (value) unlockCombatAudio();
-                else { pendingSkillSound = undefined; }
+                if (value) unlockCombatAudio(event);
+                else { pendingSkillSound = pendingCombatHitSound = undefined; }
             });
             addToggle(labels.effectHits, hitEffectEnabled, value => {
                 hitEffectEnabled = value; try { localStorage.setItem(hitEffectPreference, value ? 'on' : 'off'); } catch {}
