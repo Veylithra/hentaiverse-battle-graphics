@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.199
+// @version      1.6.200
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -553,6 +553,7 @@
         let previousRows = [];
         let compactBattleLayout;
         let lastSupportedBattleAt = 0;
+        let battleTransitionGraceTimer;
         let alignedBattleGridHeight = 0;
         let alignedBattleGridMeasureUntil = 0;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
@@ -2083,10 +2084,6 @@
                 hasRoundCounter = false;
             }
             const roundChanged = previousRound > 0 && shownRound > 0 && previousRound !== shownRound;
-            if (battle && roundSource !== battle) {
-                roundStageMode = false;
-                roundTrack?.classList.remove('hv-stage-top');
-            }
             if (battle) roundSource = battle;
             if (!shownRound || !host) return;
             const completion = document.querySelector('#pane_completion');
@@ -3092,16 +3089,24 @@
             const sourceParent = nativeCards[0]?.parentElement;
             let parent = grid?.isConnected ? grid : sourceParent;
             const cardsSupported = Boolean(parent && nativeCards.length && nativeCards.every(card => card.parentElement === parent));
-            if (cardsSupported) lastSupportedBattleAt = performance.now();
-            const emptyBattleGrace = Boolean(enabled && !nativeCards.length && battle?.isConnected &&
-                compactBattleLayout?.isConnected && lastSupportedBattleAt > 0);
-            const supported = cardsSupported || emptyBattleGrace;
+            if (cardsSupported) {
+                lastSupportedBattleAt = performance.now();
+                if (battleTransitionGraceTimer !== undefined) {
+                    clearTimeout(battleTransitionGraceTimer);
+                    battleTransitionGraceTimer = undefined;
+                }
+            }
+            const transitionGrace = Boolean(enabled && !cardsSupported && compactBattleLayout?.isConnected &&
+                lastSupportedBattleAt > 0 && performance.now() - lastSupportedBattleAt < 15000);
+            const supported = cardsSupported || transitionGrace;
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             document.documentElement.classList.toggle('hv-simple-battle', enabled && supported);
             updateButton(supported || Boolean(roundTrack?.isConnected));
             const player = document.getElementById('battle_left');
-            const layout = enabled && supported && player?.parentElement === battle.parentElement
-                ? battle.parentElement : undefined;
+            const samePanelParent = Boolean(battle && player?.parentElement === battle.parentElement);
+            const layout = enabled && supported
+                ? samePanelParent ? battle.parentElement : compactBattleLayout?.isConnected ? compactBattleLayout : undefined
+                : undefined;
             if (layout !== compactBattleLayout) {
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
@@ -3110,12 +3115,23 @@
                 layout?.classList.add('hv-compact-battle-layout');
             }
             syncCompactBattleLayout();
-            if (emptyBattleGrace) {
+            if (transitionGrace) {
+                if (battleTransitionGraceTimer === undefined) {
+                    const remaining = Math.max(0, 15000 - (performance.now() - lastSupportedBattleAt));
+                    battleTransitionGraceTimer = setTimeout(() => {
+                        battleTransitionGraceTimer = undefined;
+                        schedule();
+                    }, remaining);
+                }
                 if (grid) clearGrid();
                 return;
             }
-            if (!battle || !enabled) {
+            if (!enabled) {
                 lastSupportedBattleAt = 0;
+                if (battleTransitionGraceTimer !== undefined) {
+                    clearTimeout(battleTransitionGraceTimer);
+                    battleTransitionGraceTimer = undefined;
+                }
             }
             if (!enabled || !supported) {
                 if (grid) clearGrid();
