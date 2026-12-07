@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.155
+// @version      1.6.156
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -911,8 +911,8 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:100vh;margin-left:5px!important;margin-right:5px!important}
-            body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:min(100%,var(--hv-page-width,100vw))!important;max-width:min(100%,var(--hv-page-width,100vw))!important;min-width:0!important;margin-inline:auto!important}
+            .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:100vh;height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
+            body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:min(100%,var(--hv-page-width,100vw))!important;max-width:min(100%,var(--hv-page-width,100vw))!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
             .hv-compact-battle-layout > :not(#battle_left,#battle_right){grid-column:1/-1}
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
