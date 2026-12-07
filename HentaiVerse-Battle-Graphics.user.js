@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.195
+// @version      1.6.196
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -553,8 +553,8 @@
         let previousRows = [];
         let compactBattleLayout;
         let lastSupportedBattleAt = 0;
-        let emptyBattleGraceTimer;
         let alignedBattleGridHeight = 0;
+        let alignedBattleGridMeasureUntil = 0;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
         const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','height','min-height','max-height','max-width','margin','z-index','transform','overflow'];
         let damageLog;
@@ -1070,6 +1070,7 @@
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
             body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}
+            body.hv-simple-battle,body.hv-simple-battle #mainpane,.hv-compact-battle-layout,body.hv-simple-battle #battle_left,body.hv-simple-battle #battle_right{overflow-anchor:none!important}
             html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
             .hv-battle-area-resize-handle{position:absolute!important;right:0!important;bottom:0!important;pointer-events:auto!important;z-index:2147483000!important;display:grid!important;place-items:center;width:22px!important;height:22px!important;padding:0!important;border:1px solid #d8bd83!important;border-radius:5px 0 5px 0!important;background:#211d28!important;color:#f5d894!important;font:16px/1 system-ui,sans-serif!important;cursor:nwse-resize!important;touch-action:none!important;user-select:none!important;box-shadow:0 1px 5px #0009!important}
@@ -3054,15 +3055,9 @@
             const sourceParent = nativeCards[0]?.parentElement;
             let parent = grid?.isConnected ? grid : sourceParent;
             const cardsSupported = Boolean(parent && nativeCards.length && nativeCards.every(card => card.parentElement === parent));
-            if (cardsSupported) {
-                lastSupportedBattleAt = performance.now();
-                if (emptyBattleGraceTimer !== undefined) {
-                    clearTimeout(emptyBattleGraceTimer);
-                    emptyBattleGraceTimer = undefined;
-                }
-            }
+            if (cardsSupported) lastSupportedBattleAt = performance.now();
             const emptyBattleGrace = Boolean(enabled && !nativeCards.length && battle?.isConnected &&
-                compactBattleLayout?.isConnected && lastSupportedBattleAt > 0 && performance.now() - lastSupportedBattleAt < 15000);
+                compactBattleLayout?.isConnected && lastSupportedBattleAt > 0);
             const supported = cardsSupported || emptyBattleGrace;
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             updateButton(supported || Boolean(roundTrack?.isConnected));
@@ -3073,26 +3068,16 @@
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
                 alignedBattleGridHeight = 0;
+                alignedBattleGridMeasureUntil = layout ? performance.now() + 1500 : 0;
                 layout?.classList.add('hv-compact-battle-layout');
             }
             syncCompactBattleLayout();
             if (emptyBattleGrace) {
-                if (emptyBattleGraceTimer === undefined) {
-                    const remaining = Math.max(0, 15000 - (performance.now() - lastSupportedBattleAt));
-                    emptyBattleGraceTimer = setTimeout(() => {
-                        emptyBattleGraceTimer = undefined;
-                        schedule();
-                    }, remaining);
-                }
                 if (grid) clearGrid();
                 return;
             }
             if (!battle || !enabled) {
                 lastSupportedBattleAt = 0;
-                if (emptyBattleGraceTimer !== undefined) {
-                    clearTimeout(emptyBattleGraceTimer);
-                    emptyBattleGraceTimer = undefined;
-                }
             }
             if (!enabled || !supported) {
                 if (grid) clearGrid();
@@ -3139,12 +3124,14 @@
             const gridBounds = parent.getBoundingClientRect();
             if (playerBounds && gridBounds.width) {
                 const alignedHeight = Math.max(0, Math.ceil(playerBounds.bottom - gridBounds.top));
-                alignedBattleGridHeight = Math.max(alignedBattleGridHeight, alignedHeight);
-                const value = `${alignedBattleGridHeight}px`;
                 const currentAlignedHeight = Number.parseFloat(parent.style.getPropertyValue('--hv-grid-min-height')) || 0;
-                // Let the battle grid grow to meet the player panel, but don't shrink it between rounds.
-                if (!currentAlignedHeight || alignedBattleGridHeight - currentAlignedHeight >= 6)
-                    parent.style.setProperty('--hv-grid-min-height', value);
+                // Measure briefly after the layout mounts, then freeze the height for this encounter.
+                if (!alignedBattleGridHeight || performance.now() < alignedBattleGridMeasureUntil)
+                    alignedBattleGridHeight = Math.max(alignedBattleGridHeight, alignedHeight);
+                if (!currentAlignedHeight && alignedBattleGridHeight)
+                    parent.style.setProperty('--hv-grid-min-height', `${alignedBattleGridHeight}px`);
+                else if (performance.now() < alignedBattleGridMeasureUntil && alignedBattleGridHeight - currentAlignedHeight >= 6)
+                    parent.style.setProperty('--hv-grid-min-height', `${alignedBattleGridHeight}px`);
             }
             const cardCount = nativeCards.length;
             const columns = cardCount >= 8 ? 3 : cardCount >= 2 ? 2 : 1;
@@ -3267,7 +3254,7 @@
                 const width = Math.max(240, Math.min(3600, desiredWidth));
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 // Respect the saved overall battle area size when possible; clamp only to the current viewport.
-                if (!current || Math.abs(width - current) >= 2) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
+                if (!current || Math.abs(width - current) >= 8) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
                 if (savedBattleSize?.version === 2 && savedBattleSize.height)
                     document.documentElement.style.setProperty('--hv-battle-layout-height', `${savedBattleSize.height}px`);
                 else document.documentElement.style.removeProperty('--hv-battle-layout-height');
