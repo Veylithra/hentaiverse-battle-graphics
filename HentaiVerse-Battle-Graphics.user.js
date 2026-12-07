@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.208
+// @version      1.6.209
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -564,10 +564,6 @@
         let lastSupportedBattleAt = 0;
         let battleTransitionGraceTimer;
         let lockedBattleLayoutHeight = 0;
-        let battlePageScrollAnchorX = window.scrollX;
-        let battlePageScrollAnchorY = window.scrollY;
-        let battlePageScrollIntentUntil = 0;
-        let battleTouchScrollY;
         let alignedBattleGridHeight = 0;
         let alignedBattleGridMeasureUntil = 0;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
@@ -1484,36 +1480,6 @@
                 });
             }
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
-        }
-
-        function rememberBattlePageScrollIntent() {
-            battlePageScrollIntentUntil = performance.now() + 2200;
-        }
-
-        function guardBattlePageScroll() {
-            const currentX = window.scrollX;
-            const currentY = window.scrollY;
-            if (!document.documentElement.classList.contains('hv-simple-battle')) {
-                battlePageScrollAnchorX = currentX;
-                battlePageScrollAnchorY = currentY;
-                return;
-            }
-            const now = performance.now();
-            if (now < battlePageScrollIntentUntil) {
-                battlePageScrollAnchorX = currentX;
-                battlePageScrollAnchorY = currentY;
-                battlePageScrollIntentUntil = now + 350;
-                return;
-            }
-            const deltaX = currentX - battlePageScrollAnchorX;
-            const deltaY = currentY - battlePageScrollAnchorY;
-            // Allow deliberate navigation; only correct the small unsolicited shifts seen at round changes.
-            if (Math.abs(deltaX) > 48 || Math.abs(deltaY) > 48) {
-                battlePageScrollAnchorX = currentX;
-                battlePageScrollAnchorY = currentY;
-                return;
-            }
-            if (Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) window.scrollTo(battlePageScrollAnchorX, battlePageScrollAnchorY);
         }
 
         function updateButton(active) {
@@ -3188,8 +3154,11 @@
                     battleTransitionGraceTimer = undefined;
                 }
             }
-            const transitionGrace = Boolean(enabled && !cardsSupported && compactBattleLayout?.isConnected &&
-                lastSupportedBattleAt > 0 && performance.now() - lastSupportedBattleAt < 15000);
+            // Keep page-level battle classes through whole-parent replacement too. If a round
+            // swap detaches the old layout parent, removing overflow-anchor suppression here
+            // lets mobile browsers scroll-anchor the page to a different vertical position.
+            const transitionGrace = Boolean(enabled && !cardsSupported && lastSupportedBattleAt > 0 &&
+                performance.now() - lastSupportedBattleAt < 15000);
             const supported = cardsSupported || transitionGrace;
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             document.documentElement.classList.toggle('hv-simple-battle', enabled && supported);
@@ -3432,20 +3401,6 @@
             });
         }
         syncBattleViewportWidth();
-        window.addEventListener('wheel', rememberBattlePageScrollIntent, { passive:true });
-        window.addEventListener('scroll', guardBattlePageScroll, { passive:true });
-        window.visualViewport?.addEventListener('scroll', guardBattlePageScroll, { passive:true });
-        window.addEventListener('touchstart', event => {
-            battleTouchScrollY = event.touches?.[0]?.clientY;
-        }, { passive:true });
-        window.addEventListener('touchmove', event => {
-            const touchY = event.touches?.[0]?.clientY;
-            if (Number.isFinite(touchY) && Number.isFinite(battleTouchScrollY) && Math.abs(touchY - battleTouchScrollY) >= 6)
-                rememberBattlePageScrollIntent();
-            if (Number.isFinite(touchY)) battleTouchScrollY = touchY;
-        }, { passive:true });
-        window.addEventListener('touchend', () => { battleTouchScrollY = undefined; }, { passive:true });
-        window.addEventListener('touchcancel', () => { battleTouchScrollY = undefined; }, { passive:true });
         const resetLockedBattleLayoutHeight = () => {
             lockedBattleLayoutHeight = 0;
             compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
