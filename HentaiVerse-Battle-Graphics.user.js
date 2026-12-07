@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.182
+// @version      1.6.183
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -144,7 +144,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'견습', version400:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', fitCurrentWindow:'현재 창에 맞춤', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', fitCurrentWindow:'현재 창에 맞춤', restoreViewDefaults:'기본값 복원', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -154,7 +154,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Apprentice', version400:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', fitCurrentWindow:'Fit current window', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', fitCurrentWindow:'Fit current window', restoreViewDefaults:'Restore defaults', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -1103,6 +1103,8 @@
             .hv-battle-settings-panel .hv-setting-toggle input{appearance:none;box-sizing:border-box;width:15px;height:15px;flex:0 0 15px;margin:0;border:2px solid #9991ad;border-radius:50%;background:#222332;cursor:pointer}
             .hv-battle-settings-panel .hv-setting-toggle input:checked{border-color:#bd8eff;background:radial-gradient(circle,#ead8ff 0 3px,#8a57be 3.5px 100%);box-shadow:0 0 5px #bd8eff80}
             .hv-battle-settings-panel .hv-hit-layout-select{display:flex;align-items:center;gap:6px}
+            .hv-view-size-controls{display:flex;flex-wrap:wrap;gap:6px}
+            .hv-view-size-controls button{flex:1 1 auto}
             .hv-battle-settings-panel .hv-settings-transfer{display:flex;flex-wrap:wrap;gap:5px}
             .hv-avatar-scale-widget{display:grid;gap:5px;padding-top:7px;border-top:1px solid #48445d}
             .hv-avatar-scale-toggle{justify-self:start;border:1px solid #625d76;border-radius:5px;padding:4px 8px;background:#242638;color:#eee;font:inherit;cursor:pointer}
@@ -2614,12 +2616,37 @@
             });
             layoutLabel.append(layoutSelect);
             settingsPanel.append(layoutLabel);
+            const viewSizeControls = document.createElement('div');
+            viewSizeControls.className = 'hv-view-size-controls';
             const fitWindowButton = document.createElement('button');
             fitWindowButton.type = 'button';
             fitWindowButton.className = 'hv-fit-window-button';
             fitWindowButton.textContent = labels.fitCurrentWindow;
             fitWindowButton.addEventListener('click', fitBattleToCurrentWindow);
-            settingsPanel.append(fitWindowButton);
+            const restoreViewButton = document.createElement('button');
+            restoreViewButton.type = 'button';
+            restoreViewButton.className = 'hv-restore-view-defaults-button';
+            restoreViewButton.textContent = labels.restoreViewDefaults;
+            restoreViewButton.addEventListener('click', () => {
+                savedBattleSize = undefined;
+                graphicsZoomPercent = 100;
+                try {
+                    const settings = readSettingsDocument();
+                    delete settings.settings[battleResizePreference];
+                    delete settings.settings[battleZoomPreference];
+                    localStorage.setItem(configStorageKey, JSON.stringify(settings));
+                } catch {}
+                document.documentElement.style.removeProperty('--hv-page-width');
+                document.documentElement.style.removeProperty('--hv-battle-layout-height');
+                document.documentElement.style.setProperty('--hv-graphics-zoom', '1');
+                document.body.classList.remove('hv-graphics-zoomed');
+                zoomInput.value = '100';
+                syncBattleViewportWidth();
+                syncCompactBattleLayout();
+                schedule();
+            });
+            viewSizeControls.append(fitWindowButton, restoreViewButton);
+            settingsPanel.append(viewSizeControls);
             const settingsTransfer = document.createElement('span');
             settingsTransfer.className = 'hv-settings-transfer';
             const backupButton = document.createElement('button');
@@ -3248,6 +3275,7 @@
             document.documentElement.classList.toggle('hv-mobile-battle-width', window.matchMedia('(pointer:coarse)').matches || viewportWidth < 760);
             document.body.classList.add('hv-simple-battle');
             syncCompactBattleLayout();
+            syncJpxWidgetPin(grid);
             schedule();
         }
         let viewportWidthSyncQueued = false;
@@ -3328,12 +3356,12 @@
 
     function startGraphicsUI() {
         const previousControl = document.getElementById('hv-battle-controls');
-        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.182') return;
+        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.183') return;
         previousControl?.remove();
         document.querySelectorAll('.hv-hit-feedback-controls, .hv-battle-area-resize-handle').forEach(node => node.remove());
     const control = document.createElement('div');
     control.id = 'hv-battle-controls';
-    control.dataset.hvGraphicsUiVersion = '1.6.182';
+    control.dataset.hvGraphicsUiVersion = '1.6.183';
     const characterControl = document.createElement('div');
     characterControl.className = 'hv-graphics-avatar-choice';
     characterControl.hidden = true;
