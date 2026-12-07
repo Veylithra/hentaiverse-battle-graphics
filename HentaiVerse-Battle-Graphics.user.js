@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.160
+// @version      1.6.161
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1327,8 +1327,10 @@
             }
             const columns = Math.max(1, Number.parseInt(getComputedStyle(parent).getPropertyValue('--hv-monster-columns'), 10) || 3);
             const cardCount = parent.querySelectorAll('.btm1[id^="mkey_"]').length;
-            const widgetColumn = cardCount % columns + 1;
-            const widgetRow = 2 + Math.floor(cardCount / columns);
+            const nextSlot = cardCount + 1;
+            const bottomRightSlot = Math.ceil(nextSlot / columns) * columns;
+            const widgetColumn = ((bottomRightSlot - 1) % columns) + 1;
+            const widgetRow = 2 + Math.floor((bottomRightSlot - 1) / columns);
             parent.style.setProperty('--hv-jpx-grid-column', String(widgetColumn));
             parent.style.setProperty('--hv-jpx-grid-row', String(widgetRow));
             jpxSlot12.style.setProperty('grid-column', String(widgetColumn), 'important');
