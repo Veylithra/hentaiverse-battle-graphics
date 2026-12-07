@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.203
+// @version      1.6.204
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -609,6 +609,9 @@
         let firstTile = 0;
         let showNativeLog = false;
         const activeDamageMarkers = new Set();
+        const pendingBattleVisualTimers = new Set();
+        const pendingBattleVisualFrames = new Set();
+        let battleVisualsPaused = document.visibilityState === 'hidden';
         let damageLayer;
         let castTimer;
         let chosenAvatar = defaultAvatar;
@@ -896,7 +899,7 @@
         }
         function startCompactIdle() {
             stopCompactAnimation();
-            if (!witch) return;
+            if (battleVisualsPaused || !witch) return;
             compactAnimationMode = 'idle';
             const token = compactAnimationToken;
             const frames = currentAvatarFrames();
@@ -917,7 +920,7 @@
             compactAnimationTimer = timer;
         }
         function playCompactAttack() {
-            if (!witch) return;
+            if (battleVisualsPaused || !witch) return;
             if (chosenAvatarState === 'wounded' && getAvatarArtPack(selectedArtVersion)?.hitAnimation) {
                 if (compactAnimationMode !== 'idle') startCompactIdle();
                 return;
@@ -944,6 +947,7 @@
             compactAnimationTimer = timer;
         }
         function playAvatarHit() {
+            if (battleVisualsPaused) return;
             const frames = currentAvatarFrames();
             const hitFrame = frames?.[6] ?? frames?.[1];
             if (!hitFrame || !witchContainer?.isConnected || !witch?.isConnected) return;
@@ -2493,9 +2497,25 @@
             }
         }
         function flashSpriteTint(sprite, className, duration) {
-            if (!sprite?.isConnected) return;
+            if (battleVisualsPaused || !sprite?.isConnected) return;
             sprite.classList.remove(className); void sprite.offsetWidth; sprite.classList.add(className);
-            setTimeout(() => sprite.classList.remove(className), duration);
+            scheduleBattleVisualTimeout(() => sprite.classList.remove(className), duration);
+        }
+        function scheduleBattleVisualTimeout(callback, delay) {
+            const timer = setTimeout(() => {
+                pendingBattleVisualTimers.delete(timer);
+                if (!battleVisualsPaused) callback();
+            }, delay);
+            pendingBattleVisualTimers.add(timer);
+            return timer;
+        }
+        function scheduleBattleVisualFrame(callback) {
+            const frame = requestAnimationFrame(() => {
+                pendingBattleVisualFrames.delete(frame);
+                if (!battleVisualsPaused) callback();
+            });
+            pendingBattleVisualFrames.add(frame);
+            return frame;
         }
         function getMonsterEffectLayer(target) {
             let layer = monsterEffectLayers.get(target);
@@ -2509,7 +2529,7 @@
             return layer;
         }
         function showImpactEffect(target, element, incoming = false, action = 'normal') {
-            if (!hitEffectEnabled || !target?.isConnected) return;
+            if (battleVisualsPaused || !hitEffectEnabled || !target?.isConnected) return;
             const bounds = target.getBoundingClientRect();
             if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight || bounds.right < 0 || bounds.left > innerWidth) return;
             if (incoming) {
@@ -2577,7 +2597,7 @@
                 addPath('M28 16 35 25 30 33 39 40 34 49','none');
             }
             sigil.append(svg); effect.append(sigil); getMonsterEffectLayer(target).append(effect); activeImpactEffects++;
-            const timer = setTimeout(() => {
+            const timer = scheduleBattleVisualTimeout(() => {
                 effect.remove();
                 if (activeImpactByTarget.get(target)?.effect === effect) activeImpactByTarget.delete(target);
                 activeImpactEffects = Math.max(0, activeImpactEffects - 1);
@@ -2585,17 +2605,15 @@
             activeImpactByTarget.set(target, { effect, timer });
             if (!incoming && target.classList.contains('hv-battle-card')) {
                 target.classList.remove('hv-impact-shake'); void target.offsetWidth; target.classList.add('hv-impact-shake');
-                setTimeout(() => target.classList.remove('hv-impact-shake'), theme === 'physical' ? 320 : 230);
+                scheduleBattleVisualTimeout(() => target.classList.remove('hv-impact-shake'), theme === 'physical' ? 320 : 230);
             }
         }
 
-        function handleBattleVisibilityChange() {
-            const hidden = document.visibilityState === 'hidden';
-            document.documentElement.classList.toggle('hv-battle-visuals-paused', hidden);
-            if (!hidden) {
-                if (witch?.isConnected && compactAnimationTimer === undefined && roundTrack?.isConnected) startCompactIdle();
-                return;
-            }
+        function clearPendingBattleVisuals() {
+            for (const timer of pendingBattleVisualTimers) clearTimeout(timer);
+            pendingBattleVisualTimers.clear();
+            for (const frame of pendingBattleVisualFrames) cancelAnimationFrame(frame);
+            pendingBattleVisualFrames.clear();
             stopCompactAnimation();
             stopChant();
             for (const [target, { effect, timer }] of activeImpactByTarget) {
@@ -2609,12 +2627,50 @@
             document.querySelectorAll('.hv-element-impact,.hv-player-damage').forEach(node => node.remove());
             document.querySelectorAll('.hv-impact-shake').forEach(node => node.classList.remove('hv-impact-shake'));
             document.querySelectorAll('.hv-avatar-hit').forEach(node => node.classList.remove('hv-avatar-hit'));
+            document.querySelectorAll('.hv-player-hit-red,.hv-monster-hit-white').forEach(node => {
+                node.classList.remove('hv-player-hit-red', 'hv-monster-hit-white');
+            });
             for (const animation of document.getAnimations()) {
                 const target = animation.effect?.target;
-                if (target instanceof Element && target.closest('.hv-round-track,.hv-battle-card,.hv-element-impact')) animation.cancel();
+                if (target instanceof Element && target.closest('.hv-round-track,.hv-battle-card,.hv-element-impact,.hv-battle-damage-layer')) animation.cancel();
             }
         }
-        document.addEventListener('visibilitychange', handleBattleVisibilityChange);
+        function pauseBattleVisuals() {
+            battleVisualsPaused = true;
+            document.documentElement.classList.add('hv-battle-visuals-paused');
+            clearPendingBattleVisuals();
+        }
+        function resumeBattleVisuals() {
+            if (document.visibilityState === 'hidden') return;
+            const wasPaused = battleVisualsPaused;
+            battleVisualsPaused = false;
+            document.documentElement.classList.remove('hv-battle-visuals-paused');
+            if (wasPaused) {
+                clearPendingBattleVisuals();
+                const log = document.getElementById('textlog');
+                const rows = [...(log?.rows ?? log?.querySelectorAll('tr') ?? [])]
+                    .map(row => ({ row, line: row.textContent.trim().replace(/\s+/g, ' ') }));
+                if (log) { damageLog = log; damageSnapshot = rows; }
+                if (rows.length) previousRows = rows;
+                previousBattle = document.querySelector('#battle_right');
+            }
+            if (witch?.isConnected && compactAnimationTimer === undefined && roundTrack?.isConnected)
+                requestAnimationFrame(() => {
+                    if (!battleVisualsPaused && document.visibilityState !== 'hidden' && witch?.isConnected && compactAnimationTimer === undefined)
+                        startCompactIdle();
+                });
+        }
+        function syncBattleVisualLifecycle() {
+            if (document.visibilityState === 'hidden' || document.hasFocus?.() === false) pauseBattleVisuals();
+            else resumeBattleVisuals();
+        }
+        document.addEventListener('visibilitychange', syncBattleVisualLifecycle);
+        document.addEventListener('freeze', pauseBattleVisuals);
+        document.addEventListener('resume', syncBattleVisualLifecycle);
+        window.addEventListener('pagehide', pauseBattleVisuals);
+        window.addEventListener('pageshow', syncBattleVisualLifecycle);
+        window.addEventListener('blur', pauseBattleVisuals);
+        window.addEventListener('focus', syncBattleVisualLifecycle);
 
         function updateEncounterTimerLabel() {
             if (!encounterTimerLabel?.isConnected) {
@@ -2803,16 +2859,16 @@
             if (!hits.length && !playerHits.length && !soundHits.length) return;
             // Start audio as soon as the log batch is parsed; let visuals enter the next paint frame.
             if (soundHits.length) playCombatHitSoundNow(soundHits[soundHits.length - 1]);
+            if (battleVisualsPaused) return;
             if (hits.length) schedule();
-            requestAnimationFrame(() => {
-                if (document.visibilityState === 'hidden') return;
+            scheduleBattleVisualFrame(() => {
                 showDamageBatch(hits);
                 showPlayerDamageBatch(playerHits);
             });
         }
 
         function showDamageBatch(hits) {
-            if (!hits.length) return;
+            if (battleVisualsPaused || !hits.length) return;
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
             const fragments = new Map();
             const markers = [];
@@ -2848,11 +2904,11 @@
             }
             for (const [layer, fragment] of fragments) layer.append(fragment);
             // Keep the full batch visible; each marker expires on its own timer.
-            if (markers.length) setTimeout(() => markers.forEach(removeDamageMarker), reducedMotion ? 900 : 1040);
+            if (markers.length) scheduleBattleVisualTimeout(() => markers.forEach(removeDamageMarker), reducedMotion ? 900 : 1040);
         }
 
         function showPlayerDamageBatch(hits) {
-            if (!hits.length || !witchContainer?.isConnected) return;
+            if (battleVisualsPaused || !hits.length || !witchContainer?.isConnected) return;
             const bounds = witchContainer.getBoundingClientRect();
             if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight) return;
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2882,7 +2938,7 @@
                 activeDamageMarkers.add(marker);
             });
             damageLayer.append(fragment);
-            if (markers.length) setTimeout(() => markers.forEach(removeDamageMarker), reducedMotion ? 900 : 1040);
+            if (markers.length) scheduleBattleVisualTimeout(() => markers.forEach(removeDamageMarker), reducedMotion ? 900 : 1040);
         }
 
         const damageNumber = new Intl.NumberFormat('ko-KR');
@@ -3110,7 +3166,7 @@
                 hits.push({ card, lane, amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action });
             }
             queueCombatVisuals(hits, playerHits, soundHits);
-            if (playerHits.length) playAvatarHit();
+            if (playerHits.length && !battleVisualsPaused) playAvatarHit();
         }
 
         function refresh() {
