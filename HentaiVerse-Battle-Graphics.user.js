@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.194
+// @version      1.6.195
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1115,7 +1115,7 @@
             .hv-battle-name{position:absolute;top:5px;left:25px;right:5px;z-index:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-shadow:0 1px 3px #000,0 0 5px #000}
             .hv-battle-defeated .hv-battle-face{opacity:.48}
             .hv-battle-damage-layer{position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:none;contain:layout style}
-            .hv-battle-grid>.hv-hit-feedback-controls{position:relative;grid-column:1/-1;grid-row:1;order:-2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
+            #battle_right>.hv-hit-feedback-controls{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;box-sizing:border-box;width:100%;min-height:25px;margin:0 0 6px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
             .hv-hit-feedback-controls{justify-content:flex-start!important}
             .hv-battle-settings{position:relative;margin-left:0}
             .hv-battle-settings>summary{list-style:none;cursor:pointer;user-select:none;border:1px solid #625d76;border-radius:5px;padding:4px 11px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif}
@@ -1570,8 +1570,6 @@
 
         function clearGrid() {
             restoreJpxWidget();
-            hitControls?.remove();
-            hitControls = undefined;
             damageLayer?.remove();
             damageLayer = undefined;
             for (const layer of grid?.querySelectorAll('.hv-battle-damage-layer') ?? []) layer.remove();
@@ -2546,7 +2544,7 @@
                 encounterClockSource = undefined;
                 return;
             }
-            const pattern = /^\d{1,2}:\d{2}\s*\[\d{1,3}\]$/;
+            const pattern = /^(?:ready(?:\s*\[\d{1,3}\])?|\d{1,2}:\d{2}\s*\[\d{1,3}\])$/i;
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             let node, chosen, chosenText, best = Infinity;
             while ((node = walker.nextNode())) {
@@ -2571,9 +2569,18 @@
             }
         }
 
-        function ensureHitFeedbackControls(parent) {
-            if (hitControls?.parentElement === parent) return;
+        function clearHitFeedbackControls() {
             hitControls?.remove();
+            hitControls = undefined;
+            encounterClockSource?.classList.remove('hv-native-encounter-clock-hidden');
+            encounterClockSource = undefined;
+        }
+
+        function ensureHitFeedbackControls(parent) {
+            if (hitControls) {
+                if (hitControls.parentElement !== parent) parent.prepend(hitControls);
+                return;
+            }
             hitControls = document.createElement('div');
             hitControls.className = 'hv-hit-feedback-controls';
             const addToggle = (label, initial, changed, className = '', container = hitControls) => {
@@ -3089,6 +3096,7 @@
             }
             if (!enabled || !supported) {
                 if (grid) clearGrid();
+                clearHitFeedbackControls();
                 restorePlayerHud();
                 if (!enabled) {
                     stopChant();
@@ -3126,7 +3134,7 @@
                 parent = grid;
                 grid.classList.add('hv-battle-grid');
             }
-            ensureHitFeedbackControls(parent);
+            ensureHitFeedbackControls(battle);
             const playerBounds = document.getElementById('battle_left')?.getBoundingClientRect();
             const gridBounds = parent.getBoundingClientRect();
             if (playerBounds && gridBounds.width) {
