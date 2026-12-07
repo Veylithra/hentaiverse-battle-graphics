@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.201
+// @version      1.6.202
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -603,7 +603,6 @@
         let hasRoundCounter = false;
         let roundStageMode = false;
         let firstTile = 0;
-        let animatedRound = 0;
         let showNativeLog = false;
         const activeDamageMarkers = new Set();
         let damageLayer;
@@ -2252,14 +2251,6 @@
                 if (document.body.classList.contains('hv-simple-battle')) syncPlayerHud();
             }
             else restoreBuffPane();
-            if (animatedRound && animatedRound !== shownRound && !finished && castTimer === undefined &&
-                !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                roundTiles.animate([{ transform:'translateX(21px)' },
-                    { transform:'translateX(0)' }], { duration:260, easing:'ease-out' });
-                witch.animate([{ transform:'translateY(0)' }, { transform:'translateY(-8px)' },
-                    { transform:'translateY(0)' }], { duration:310, easing:'ease-out' });
-            }
-            animatedRound = shownRound;
             if (roundChanged) {
                 stopChant();
                 startCompactIdle();
@@ -3160,7 +3151,7 @@
                         roundTrack.remove();
                         roundStageMode = false;
                         roundSource = undefined;
-                        shownRound = shownTotal = animatedRound = 0;
+                        shownRound = shownTotal = 0;
                         consumableRoundKey = undefined;
                         return;
                     }
