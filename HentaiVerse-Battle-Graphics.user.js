@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.163
+// @version      1.6.164
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1250,17 +1250,14 @@
             .hv-native-shortcut-shadow{visibility:hidden!important;position:absolute!important;pointer-events:none!important}
             .hv-resource-original{justify-self:start;color:#dce0ef;background:#26283a;border:1px solid #48435c;border-radius:6px;padding:5px 8px;cursor:pointer}
             @media(max-width:560px){.hv-player-deck .hv-modern-commands{grid-template-columns:repeat(3,minmax(0,1fr))}}
-            .hv-round-motes{position:absolute;top:35%;left:55%;width:37%;text-align:center;color:#fff3be;font:700 24px/1 sans-serif;letter-spacing:.12em;text-shadow:1px 2px #58396a;opacity:0}
             .hv-round-casting .hv-round-witch img{animation:hv-witch-chant 400ms ease-in-out both}
 
-            .hv-round-casting .hv-round-motes{animation:hv-witch-motes 400ms ease-out both}
             @keyframes hv-stage-scene-frames{0%,32%{transform:translate3d(0,0,0)}33%,65%{transform:translate3d(0,-1px,0)}66%,100%{transform:translate3d(0,1px,0)}}
             @keyframes hv-monster-breathe{0%,100%{translate:-50% -1px}50%{translate:-50% 1px}}@keyframes hv-witch-breathe{0%,32%{translate:0 var(--hv-frame-offset-y,0px)}33%,65%{translate:0 calc(var(--hv-frame-offset-y,0px) + 1px)}66%,100%{translate:0 calc(var(--hv-frame-offset-y,0px) - 1px)}}
             @keyframes hv-witch-chant{0%,100%{transform:translateX(0) scale(1)}24%{transform:translateX(4px) scale(1.01)}54%{transform:translateX(11px) scale(1.025)}78%{transform:translateX(6px) scale(1.01)}}
             
-            @keyframes hv-witch-motes{0%{opacity:0;transform:translateY(6px) scale(.5)}44%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-20px) scale(.9)}}
             .hv-round-won .hv-round-witch img{animation:hv-witch-cheer 720ms ease-in-out 2}
-            @media(prefers-reduced-motion:reduce){.hv-round-board>.hv-scene-backdrop{animation:none}.hv-round-track .hv-round-witch img,.hv-round-casting .hv-round-motes{animation:none}.hv-round-casting .hv-round-motes{opacity:1}.hv-battle-meter i,.hv-round-stage .hv-round-tiles{transition:none}.hv-battle-damage{animation:none;opacity:1;transform:translate(calc(-50% + var(--hv-drift)),9px)}.hv-player-damage{animation:none;opacity:1;transform:translateX(-24px)}}
+            @media(prefers-reduced-motion:reduce){.hv-round-board>.hv-scene-backdrop{animation:none}.hv-round-track .hv-round-witch img{animation:none}.hv-battle-meter i,.hv-round-stage .hv-round-tiles{transition:none}.hv-battle-damage{animation:none;opacity:1;transform:translate(calc(-50% + var(--hv-drift)),9px)}.hv-player-damage{animation:none;opacity:1;transform:translateX(-24px)}}
             @keyframes hv-witch-cheer{0%,100%{transform:translateY(0)}45%{transform:translateY(-13px) rotate(-9deg)}70%{transform:translateY(-5px) rotate(6deg)}}
             @keyframes hv-player-hit{0%{opacity:0;transform:translateX(0) translateY(0) scale(.9)}14%{opacity:1}100%{opacity:0;transform:translateX(var(--hv-player-drift,-52px)) translateY(-10px) scale(1)}}
             @keyframes hv-battle-drop{
@@ -1885,10 +1882,6 @@
                 witch.src = chosenApprentice ? (apprenticeAvatarFrames[chosenAvatar]?.[0] ?? '') : activeAvatarArt()[chosenAvatar];
                 witch.dataset.artKey = `${chosenAvatarState}:${chosenAvatar}`;
                 avatar.append(witch);
-                const motes = document.createElement('span');
-                motes.className = 'hv-round-motes';
-                motes.textContent = '✦ ✧';
-                avatar.append(motes);
                 board.append(sceneBackdrop, roundTiles, stageMessage, stageLog, avatar, consumableTray);
                 applySceneArtwork();
                 avatarHome ??= characterControl.parentElement;
