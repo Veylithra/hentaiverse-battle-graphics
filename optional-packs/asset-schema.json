@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "nameRule": "<prefix>_<pack-name>",
+  "categories": {
+    "캐릭터": {
+      "runtimeType": "character",
+      "field": "frames",
+      "requiredFrames": 7,
+      "jobKeys": [
+        "saint",
+        "dark-witch",
+        "fire-mage",
+        "lightning-mage",
+        "ice-mage",
+        "shield-knight",
+        "katana-warrior",
+        "dagger-rogue",
+        "mace-warrior"
+      ],
+      "legacyFrameCounts": [
+        4,
+        6
+      ],
+      "frameOrder": [
+        "idle-1",
+        "idle-2",
+        "attack-or-skill-1",
+        "attack-or-skill-2",
+        "wounded-1",
+        "wounded-2",
+        "hit"
+      ],
+      "hitFallback": "frame-2-if-frame-7-is-missing"
+    },
+    "일반": {
+      "runtimeType": "monster-normal",
+      "field": "portraits",
+      "packPair": "네임드_<same-pack-name>"
+    },
+    "네임드": {
+      "runtimeType": "monster-named",
+      "field": "portraits",
+      "packPair": "일반_<same-pack-name>"
+    },
+    "맵": {
+      "runtimeType": "map",
+      "field": "maps",
+      "keys": [
+        "dungeon",
+        "forest",
+        "colosseum"
+      ]
+    },
+    "이펙트": {
+      "runtimeType": "effect",
+      "field": "effects"
+    },
+    "효과음": {
+      "runtimeType": "sound",
+      "field": "sounds"
+    }
+  },
+  "builtIn": [
+    "캐릭터_핸로롱",
+    "캐릭터_모브",
+    "일반_기본",
+    "네임드_기본",
+    "맵_기본",
+    "이펙트_기본",
+    "효과음_기본"
+  ],
+  "registration": {
+    "registry": "window.__HVBG_ASSET_PACKS__",
+    "event": "hvbg-asset-packs-changed"
+  }
+}
