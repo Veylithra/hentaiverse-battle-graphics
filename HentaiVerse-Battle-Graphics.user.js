@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.204
+// @version      1.6.205
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1509,15 +1509,36 @@
 
         function stabilizeBattlePageScrollAfterRound() {
             let frames = 0;
+            let correctedY = 0;
+            const layout = compactBattleLayout;
+            let layoutTop = layout?.getBoundingClientRect().top;
             const check = () => {
-                if (!document.documentElement.classList.contains('hv-simple-battle') ||
-                    performance.now() < battlePageScrollIntentUntil) {
+                if (!document.documentElement.classList.contains('hv-simple-battle') || !layout?.isConnected) {
                     battlePageScrollAnchorX = window.scrollX;
                     battlePageScrollAnchorY = window.scrollY;
                     return;
                 }
+                const rect = layout.getBoundingClientRect();
+                if (performance.now() < battlePageScrollIntentUntil) {
+                    // The player is scrolling; restart the visual anchor from their chosen position.
+                    battlePageScrollAnchorX = window.scrollX;
+                    battlePageScrollAnchorY = window.scrollY;
+                    layoutTop = rect.top;
+                    return;
+                }
+                // Keep the whole battle row at the same screen coordinate when content above it
+                // changes height during a round swap. Scroll anchoring alone cannot detect this.
+                const delta = rect.top - layoutTop;
+                if (Math.abs(delta) > 1 && Math.abs(correctedY + delta) <= 96) {
+                    const correction = Math.max(-18, Math.min(18, delta));
+                    const nextY = Math.max(0, window.scrollY + correction);
+                    correctedY += nextY - window.scrollY;
+                    battlePageScrollAnchorX = window.scrollX;
+                    battlePageScrollAnchorY = nextY;
+                    window.scrollTo(window.scrollX, nextY);
+                }
                 guardBattlePageScroll();
-                if (++frames < 45) requestAnimationFrame(check);
+                if (++frames < 90) requestAnimationFrame(check);
             };
             requestAnimationFrame(check);
         }
@@ -3449,8 +3470,21 @@
             lockedBattleLayoutHeight = 0;
             compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
         };
-        window.addEventListener('resize', () => { resetLockedBattleLayoutHeight(); syncBattleViewportWidth(); schedule(); }, { passive:true });
-        window.visualViewport?.addEventListener('resize', () => { resetLockedBattleLayoutHeight(); syncBattleViewportWidth(); schedule(); }, { passive:true });
+        let lastBattleViewportWidth = Math.floor(window.visualViewport?.width || window.innerWidth || 0);
+        const handleBattleViewportResize = () => {
+            const width = Math.floor(window.visualViewport?.width || window.innerWidth || 0);
+            const widthChanged = width > 0 && Math.abs(width - lastBattleViewportWidth) >= 2;
+            if (width > 0) lastBattleViewportWidth = width;
+            // Mobile browser chrome changes the visual viewport height while scrolling.
+            // Keep the battle height lock for that; only remeasure after a real width change.
+            if (widthChanged) {
+                resetLockedBattleLayoutHeight();
+                syncBattleViewportWidth();
+            }
+            schedule();
+        };
+        window.addEventListener('resize', handleBattleViewportResize, { passive:true });
+        window.visualViewport?.addEventListener('resize', handleBattleViewportResize, { passive:true });
         window.addEventListener('jpx_ctrlWidget_update', () => { requestAnimationFrame(() => { syncAvatar(); schedule(); }); });
 
         button.addEventListener('click', () => {
