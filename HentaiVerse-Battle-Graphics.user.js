@@ -392,13 +392,14 @@
     const avatarModeKey = 'hv-graphics-avatar-mode';
     const avatarStatePreference = 'hv-graphics-avatar-condition-mode';
     const avatarThresholdPreference = 'hv-graphics-avatar-hp-threshold';
+    const avatarScalePreference = 'hv-graphics-avatar-scale-v1';
     const artVersionPreference = 'hv-graphics-art-version-v2';
     const monsterArtVersionPreference = 'hv-graphics-monster-art-version-v1';
     const defaultAvatarState = 'auto';
     const defaultAvatarHealthThreshold = 70;
     const defaultAvatar = 'saint';
 
-    function installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect) {
+    function installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl) {
         const onIsekaiMap = /^\/isekai(?:\/|$)/i.test(location.pathname);
         const settingsRealm = onIsekaiMap ? 'isekai' : 'persistent';
         const configStorageKey = 'hv-battle-graphics-config-v1';
@@ -456,11 +457,11 @@
         const battleLayoutPreference = 'hv-battle-layout-mode-v1';
         const legacySettingsKeys = new Set([
             preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, scenePreference,
-            avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference,
+            avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
         for (const realm of ['persistent','isekai']) {
-            for (const key of [avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, artVersionPreference, monsterArtVersionPreference])
+            for (const key of [avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference, artVersionPreference, monsterArtVersionPreference])
                 legacySettingsKeys.add(`${key}:${realm}`);
             const stamina = `hv-korean-stamina:${realm}`;
             legacySettingsKeys.add(stamina);
@@ -595,6 +596,7 @@
         let avatarStateMode = 'auto';
         let chosenAvatarState = 'normal';
         let avatarHealthThreshold = defaultAvatarHealthThreshold;
+        let avatarScalePercent = 100;
         let fallbackAvatar = defaultAvatar;
         let automaticAvatar = true;
         let chosenScene = 'dungeon';
@@ -632,6 +634,8 @@
             automaticAvatar = readRealmPreference(avatarModeKey) !== 'manual';
             const savedThreshold = readRealmPreference(avatarThresholdPreference);
             if (['30', '50', '70'].includes(savedThreshold)) avatarHealthThreshold = Number(savedThreshold);
+            const savedAvatarScale = Number(readRealmPreference(avatarScalePreference));
+            if (Number.isInteger(savedAvatarScale) && savedAvatarScale >= 25 && savedAvatarScale <= 200) avatarScalePercent = savedAvatarScale;
             chosenAvatarState = 'normal';
         } catch {}
         if (automaticAvatar) fallbackAvatar = defaultAvatar;
@@ -641,6 +645,32 @@
         avatarStateSelect.value = avatarStateMode;
         avatarThresholdSelect.value = String(avatarHealthThreshold);
         const avatarThresholdLabel = avatarThresholdSelect.closest('label');
+        const avatarScaleInput = avatarScaleControl.querySelector('.hv-avatar-scale-value');
+        const avatarScaleButtons = [...avatarScaleControl.querySelectorAll('[data-avatar-scale]')];
+        function setAvatarScale(value, persist = true) {
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed)) return false;
+            avatarScalePercent = Math.min(200, Math.max(25, Math.round(parsed)));
+            document.documentElement.style.setProperty('--hv-avatar-scale', String(avatarScalePercent / 100));
+            if (avatarScaleInput) avatarScaleInput.value = String(avatarScalePercent);
+            for (const scaleButton of avatarScaleButtons) {
+                scaleButton.setAttribute('aria-pressed', String(Number(scaleButton.dataset.avatarScale) === avatarScalePercent));
+            }
+            if (persist) saveRealmPreference(avatarScalePreference, String(avatarScalePercent));
+            return true;
+        }
+        setAvatarScale(avatarScalePercent, false);
+        for (const scaleButton of avatarScaleButtons) {
+            scaleButton.addEventListener('click', () => setAvatarScale(scaleButton.dataset.avatarScale));
+        }
+        avatarScaleInput?.addEventListener('change', () => setAvatarScale(avatarScaleInput.value));
+        avatarScaleInput?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                setAvatarScale(avatarScaleInput.value);
+                avatarScaleInput.blur();
+            }
+        });
         function updateAvatarThresholdControl() {
             if (avatarThresholdLabel) avatarThresholdLabel.hidden = false;
         }
@@ -1204,7 +1234,7 @@
             .hv-round-stage .hv-round-witch{width:min(225px,70vw);height:268px;bottom:64px;z-index:3;pointer-events:none}
             .hv-round-witch img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;pointer-events:none}
             .hv-round-stage .hv-round-witch img{width:100%;height:100%;object-fit:contain}
-            .hv-round-witch img{transform-origin:50% 96%;animation:hv-witch-breathe 3.6s steps(1,end) infinite;will-change:translate}
+            .hv-round-witch img{scale:var(--hv-avatar-scale,1);transform-origin:50% 96%;animation:hv-witch-breathe 3.6s steps(1,end) infinite;will-change:translate}
             .hv-round-buffs{display:none}
             .hv-round-stage .hv-round-buffs:has(.hv-buff-grid img){display:block;position:absolute;left:calc(50% + 92px);top:74px;right:9px;max-width:156px;z-index:4;color:#cbd3e5;pointer-events:auto}
             .hv-round-buff-label{margin:0 0 6px;font:600 10px/1.2 "Malgun Gothic",sans-serif}
@@ -3070,7 +3100,34 @@
     monsterArtVersionLabel.append(monsterVersionCaption, monsterArtVersionSelect);
     const sceneLabel = document.createElement('label');
     sceneLabel.append(sceneCaption, sceneSelect);
-    characterControl.append(avatarLabel, artVersionLabel, sceneLabel);
+    const avatarScaleControl = document.createElement('div');
+    avatarScaleControl.className = 'hv-avatar-scale-control';
+    const avatarScaleCaption = document.createElement('span');
+    avatarScaleCaption.className = 'hv-scene-caption';
+    avatarScaleCaption.textContent = isKorean ? '캐릭터 크기' : 'Character size';
+    const avatarScaleButtons = document.createElement('span');
+    avatarScaleButtons.className = 'hv-avatar-scale-buttons';
+    for (const value of [50, 100, 150]) {
+        const scaleButton = document.createElement('button');
+        scaleButton.type = 'button';
+        scaleButton.dataset.avatarScale = String(value);
+        scaleButton.setAttribute('aria-pressed', String(value === 100));
+        scaleButton.textContent = `${value}%`;
+        avatarScaleButtons.append(scaleButton);
+    }
+    const avatarScaleInput = document.createElement('input');
+    avatarScaleInput.className = 'hv-avatar-scale-value';
+    avatarScaleInput.type = 'number';
+    avatarScaleInput.min = '25';
+    avatarScaleInput.max = '200';
+    avatarScaleInput.step = '1';
+    avatarScaleInput.value = '100';
+    avatarScaleInput.setAttribute('aria-label', isKorean ? '캐릭터 크기 퍼센트, 25에서 200' : 'Character size percent, 25 to 200');
+    const avatarScaleInputLabel = document.createElement('label');
+    avatarScaleInputLabel.className = 'hv-avatar-scale-input-label';
+    avatarScaleInputLabel.append(avatarScaleInput, document.createTextNode('%'));
+    avatarScaleControl.append(avatarScaleCaption, avatarScaleButtons, avatarScaleInputLabel);
+    characterControl.append(avatarLabel, artVersionLabel, sceneLabel, avatarScaleControl);
     const button = document.createElement('button');
     button.type = 'button';
     button.hidden = true;
@@ -3086,10 +3143,19 @@
         #hv-battle-controls .hv-scene-caption{margin-left:2px}
         #hv-battle-controls select{max-width:min(185px,40vw);background:#fff7eb;color:#29221d;border:1px solid #b8aa96;font:inherit}
         #hv-battle-controls .hv-art-version-select{max-width:78px}\r\n        #hv-battle-controls .hv-avatar-job-select{width:92px;max-width:92px}
+        .hv-avatar-scale-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:nowrap}
+        .hv-avatar-scale-buttons{display:inline-flex;align-items:center;gap:2px}
+        .hv-avatar-scale-buttons button{border:1px solid #46536a;border-radius:4px;padding:3px 5px;font:inherit;cursor:pointer;background:#283142;color:#ecf0f8}
+        .hv-avatar-scale-buttons button[aria-pressed="true"]{border-color:#e5bf72;background:#735637;color:#fff4d4}
+        .hv-avatar-scale-input-label{display:inline-flex;align-items:center;gap:2px}
+        .hv-avatar-scale-value{box-sizing:border-box;width:48px;padding:3px 4px;border:1px solid #46536a;border-radius:4px;background:#171b26;color:#ecf0f8;font:inherit}
+        #hv-battle-controls .hv-avatar-scale-buttons button{border-color:#958778;background:#fff7eb;color:#29221d}
+        #hv-battle-controls .hv-avatar-scale-buttons button[aria-pressed="true"]{border-color:#947343;background:#ead3a8;color:#29221d}
+        #hv-battle-controls .hv-avatar-scale-value{border-color:#b8aa96;background:#fff7eb;color:#29221d}
     `;
     document.head.append(controlStyle);
     document.body.append(control);
-    installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect);
+    installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startGraphicsUI, { once:true });
     else startGraphicsUI();
