@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.173
+// @version      1.6.178
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -142,7 +142,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'견습', version400:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -152,7 +152,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Apprentice', version400:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -455,8 +455,9 @@
         const hitEffectPreference = 'hv-combat-hit-effect';
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
         const battleLayoutPreference = 'hv-battle-layout-mode-v1';
+        const battleResizePreference = 'hv-battle-window-size-v1';
         const legacySettingsKeys = new Set([
-            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, scenePreference,
+            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, battleResizePreference, scenePreference,
             avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
@@ -472,6 +473,13 @@
         let hitEffectEnabled = true;
         let jpxPinEnabled = true;
         let battleLayoutMode = 'right';
+        let savedBattleSize;
+        try {
+            const parsedSize = JSON.parse(readStoredValue(battleResizePreference) ?? 'null');
+            if (parsedSize && Number.isFinite(parsedSize.width) && Number.isFinite(parsedSize.height)) {
+                savedBattleSize = { width:Math.max(320, Math.min(3600, Math.round(parsedSize.width))), height:Math.max(480, Math.min(3600, Math.round(parsedSize.height))) };
+            }
+        } catch {}
         try { hitSoundEnabled = readStoredValue(hitSoundPreference) !== 'off'; } catch {}
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
@@ -1015,12 +1023,14 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:100vh;height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
+            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:max(100vh,var(--hv-battle-layout-height,100vh));height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
             body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:min(100%,var(--hv-page-width,100vw))!important;max-width:min(100%,var(--hv-page-width,100vw))!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
-            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:100vw!important;max-width:100vw!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
+            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:min(100vw,var(--hv-page-width,100vw))!important;max-width:min(100vw,var(--hv-page-width,100vw))!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
+            .hv-battle-area-resize-handle{position:absolute!important;right:0!important;bottom:0!important;z-index:2147483000!important;display:grid!important;place-items:center;width:22px!important;height:22px!important;padding:0!important;border:1px solid #d8bd83!important;border-radius:5px 0 5px 0!important;background:#211d28!important;color:#f5d894!important;font:16px/1 system-ui,sans-serif!important;cursor:nwse-resize!important;touch-action:none!important;user-select:none!important;box-shadow:0 1px 5px #0009!important}
+            .hv-battle-area-resize-handle:hover{background:#483b2d!important;color:#fff1c3!important}
             .hv-compact-battle-layout > :not(#battle_left,#battle_right){grid-column:1/-1}
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
@@ -1067,6 +1077,8 @@
             .hv-native-encounter-clock-hidden{visibility:hidden!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
             .hv-hit-feedback-controls input{accent-color:#bd8eff;margin:0}
+            .hv-settings-transfer{display:inline-flex;align-items:center;gap:4px}
+            .hv-settings-transfer button{border:1px solid #625d76;border-radius:4px;padding:2px 6px;background:#242638;color:#eee;font:inherit;cursor:pointer}
             .hv-hit-layout-select select{margin-left:4px;padding:2px 5px;border:1px solid #55516b;border-radius:4px;background:#242638;color:#eee;font:inherit}
             .hv-battle-portrait img.hv-monster-hit-white{animation:hv-monster-hit-white 300ms ease-out}
             .hv-round-witch img.hv-player-hit-red{animation:hv-player-hit-red 330ms ease-out}
@@ -1332,8 +1344,54 @@
         `;
         document.head.append(style);
 
+        let battleAreaResizeHandle;
         function syncCompactBattleLayout() {
-            compactBattleLayout?.classList.toggle('hv-battle-layout-below', battleLayoutMode === 'below');
+            if (!compactBattleLayout) {
+                battleAreaResizeHandle?.remove();
+                return;
+            }
+            compactBattleLayout.classList.toggle('hv-battle-layout-below', battleLayoutMode === 'below');
+            if (!battleAreaResizeHandle) {
+                battleAreaResizeHandle = document.createElement('button');
+                battleAreaResizeHandle.type = 'button';
+                battleAreaResizeHandle.className = 'hv-battle-area-resize-handle';
+                battleAreaResizeHandle.textContent = '◢';
+                battleAreaResizeHandle.title = labels.resizeBattleArea;
+                battleAreaResizeHandle.setAttribute('aria-label', labels.resizeBattleArea);
+                battleAreaResizeHandle.addEventListener('pointerdown', event => {
+                    if (event.button !== 0 && event.pointerType === 'mouse') return;
+                    event.preventDefault();
+                    const handle = event.currentTarget;
+                    const pointerId = event.pointerId;
+                    const startX = event.clientX, startY = event.clientY;
+                    const startRect = compactBattleLayout.getBoundingClientRect();
+                    const startWidth = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || startRect.width + 10;
+                    const startHeight = startRect.height;
+                    const viewportWidth = Math.floor(document.documentElement.clientWidth || window.innerWidth || startWidth);
+                    const viewportHeight = Math.floor(window.innerHeight || startHeight);
+                    let nextWidth = startWidth, nextHeight = startHeight;
+                    try { handle.setPointerCapture(pointerId); } catch {}
+                    const move = moveEvent => {
+                        if (moveEvent.pointerId !== pointerId) return;
+                        nextWidth = Math.max(Math.min(720, viewportWidth), Math.min(viewportWidth, startWidth + moveEvent.clientX - startX));
+                        nextHeight = Math.max(viewportHeight, Math.min(3600, startHeight + moveEvent.clientY - startY));
+                        document.documentElement.style.setProperty('--hv-page-width', `${Math.round(nextWidth)}px`);
+                        document.documentElement.style.setProperty('--hv-battle-layout-height', `${Math.round(nextHeight)}px`);
+                    };
+                    const finish = finishEvent => {
+                        if (finishEvent.pointerId !== pointerId) return;
+                        handle.removeEventListener('pointermove', move);
+                        handle.removeEventListener('pointerup', finish);
+                        handle.removeEventListener('pointercancel', finish);
+                        savedBattleSize = { width:Math.round(nextWidth), height:Math.round(nextHeight) };
+                        writeStoredValue(battleResizePreference, JSON.stringify(savedBattleSize));
+                    };
+                    handle.addEventListener('pointermove', move);
+                    handle.addEventListener('pointerup', finish);
+                    handle.addEventListener('pointercancel', finish);
+                });
+            }
+            if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
         }
 
         function updateButton(active) {
@@ -2420,6 +2478,56 @@
             });
             layoutLabel.append(layoutSelect);
             hitControls.append(layoutLabel);
+            const settingsTransfer = document.createElement('span');
+            settingsTransfer.className = 'hv-settings-transfer';
+            const backupButton = document.createElement('button');
+            backupButton.type = 'button';
+            backupButton.textContent = labels.backupSettings;
+            backupButton.addEventListener('click', () => {
+                try {
+                    const backup = { format:'hentaiverse-battle-graphics-settings', version:1, settings:readSettingsDocument().settings };
+                    const blob = new Blob([JSON.stringify(backup, null, 2)], { type:'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const download = document.createElement('a');
+                    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+                    download.href = url;
+                    download.download = `HentaiVerse-settings-${settingsRealm}-${stamp}.json`;
+                    document.body.append(download);
+                    download.click();
+                    download.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch { window.alert(labels.backupFailed); }
+            });
+            const restoreButton = document.createElement('button');
+            restoreButton.type = 'button';
+            restoreButton.textContent = labels.restoreSettings;
+            const backupFileInput = document.createElement('input');
+            backupFileInput.type = 'file';
+            backupFileInput.accept = '.json,application/json';
+            backupFileInput.hidden = true;
+            restoreButton.addEventListener('click', () => backupFileInput.click());
+            backupFileInput.addEventListener('change', async () => {
+                const file = backupFileInput.files?.[0];
+                backupFileInput.value = '';
+                if (!file) return;
+                try {
+                    const backup = JSON.parse(await file.text());
+                    if (backup?.format !== 'hentaiverse-battle-graphics-settings' || backup.version !== 1 ||
+                        !backup.settings || typeof backup.settings !== 'object' || Array.isArray(backup.settings)) throw new Error('Invalid backup');
+                    const settings = {};
+                    for (const [key, value] of Object.entries(backup.settings)) {
+                        if (!/^hv-[a-z0-9:_-]{1,140}$/i.test(key) || typeof value !== 'string') throw new Error('Invalid setting');
+                        settings[key] = value;
+                    }
+                    if (!window.confirm(labels.restoreSettingsConfirm)) return;
+                    localStorage.setItem(configStorageKey, JSON.stringify({ version:1, settings }));
+                    location.reload();
+                } catch {
+                    window.alert(labels.invalidBackup);
+                }
+            });
+            settingsTransfer.append(backupButton, restoreButton, backupFileInput);
+            hitControls.append(settingsTransfer);
             encounterTimerLabel = document.createElement('span');
             encounterTimerLabel.className = 'hv-hit-feedback-time';
             encounterTimerLabel.hidden = true;
@@ -2943,13 +3051,13 @@
                 if (viewportWidth <= 0) return;
                 // Fit the in-page HentaiVerse layout to the reference window width.
                 // This runs on the game page itself, including navigation from E-Hentai random encounters.
-                const width = Math.min(viewportWidth, 1860);
+                const desiredWidth = savedBattleSize?.width ?? Math.min(viewportWidth, 1860);
+                const width = Math.min(viewportWidth, desiredWidth);
+                const desiredHeight = Math.max(window.innerHeight || 0, savedBattleSize?.height ?? 0);
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
-                // Per-monitor DPI and scrollbar transitions can alternate by one CSS pixel.
-                // Ignore that noise to prevent the layout from nudging back and forth.
-                if (!current || Math.abs(width - current) >= 2) {
-                    document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
-                }
+                // Respect the saved overall battle area size when possible; clamp only to the current viewport.
+                if (!current || Math.abs(width - current) >= 2) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
+                document.documentElement.style.setProperty('--hv-battle-layout-height', `${desiredHeight || window.innerHeight}px`);
             });
         }
         syncBattleViewportWidth();
@@ -3007,9 +3115,13 @@
     }
 
     function startGraphicsUI() {
-        if (document.getElementById('hv-battle-controls')) return;
+        const previousControl = document.getElementById('hv-battle-controls');
+        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.178') return;
+        previousControl?.remove();
+        document.querySelectorAll('.hv-hit-feedback-controls, .hv-battle-area-resize-handle').forEach(node => node.remove());
     const control = document.createElement('div');
     control.id = 'hv-battle-controls';
+    control.dataset.hvGraphicsUiVersion = '1.6.178';
     const characterControl = document.createElement('div');
     characterControl.className = 'hv-graphics-avatar-choice';
     characterControl.hidden = true;
@@ -3142,7 +3254,8 @@
         #hv-battle-controls .hv-graphics-avatar-choice>label[hidden]{display:none!important}
         #hv-battle-controls .hv-scene-caption{margin-left:2px}
         #hv-battle-controls select{max-width:min(185px,40vw);background:#fff7eb;color:#29221d;border:1px solid #b8aa96;font:inherit}
-        #hv-battle-controls .hv-art-version-select{max-width:78px}\r\n        #hv-battle-controls .hv-avatar-job-select{width:92px;max-width:92px}
+        #hv-battle-controls .hv-art-version-select{max-width:78px}
+        #hv-battle-controls .hv-avatar-job-select{width:92px;max-width:92px}
         .hv-avatar-scale-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:nowrap}
         .hv-avatar-scale-buttons{display:inline-flex;align-items:center;gap:2px}
         .hv-avatar-scale-buttons button{border:1px solid #46536a;border-radius:4px;padding:3px 5px;font:inherit;cursor:pointer;background:#283142;color:#ecf0f8}
