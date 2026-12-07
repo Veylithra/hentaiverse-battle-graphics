@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.206
+// @version      1.6.207
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -3207,7 +3207,6 @@
                 observePlayerHealth();
             }
             if (!battle && !roundTrack) updateStamina(false);
-            if (grid && !grid.isConnected) clearGrid();
             const nativeCards = Array.from(battle?.querySelectorAll('.btm1[id^="mkey_"]') ?? []);
             if (enabled && grid?.isConnected) {
                 for (const card of nativeCards) {
@@ -3238,13 +3237,21 @@
                 ? samePanelParent ? battle.parentElement : compactBattleLayout?.isConnected ? compactBattleLayout : undefined
                 : undefined;
             if (layout !== compactBattleLayout) {
+                const keepRoundLayoutLock = Boolean(enabled && lastSupportedBattleAt > 0 &&
+                    performance.now() - lastSupportedBattleAt < 15000 && lockedBattleLayoutHeight > 0);
                 compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
-                lockedBattleLayoutHeight = 0;
-                alignedBattleGridHeight = 0;
-                alignedBattleGridMeasureUntil = layout ? performance.now() + 1500 : 0;
-                layout?.classList.add('hv-compact-battle-layout');
+                if (!keepRoundLayoutLock) {
+                    lockedBattleLayoutHeight = 0;
+                    alignedBattleGridHeight = 0;
+                    alignedBattleGridMeasureUntil = layout ? performance.now() + 1500 : 0;
+                }
+                if (layout) {
+                    layout.classList.add('hv-compact-battle-layout');
+                    if (keepRoundLayoutLock)
+                        layout.style.setProperty('--hv-layout-stable-height', `${lockedBattleLayoutHeight}px`);
+                }
             }
             syncCompactBattleLayout();
             if (transitionGrace) {
@@ -3256,7 +3263,8 @@
                     }, remaining);
                 }
                 // Keep the existing grid in place while the game swaps round cards.
-                // clearGrid() removes its min-height and makes the whole battle row collapse.
+                // Do not clear even a temporarily detached grid here: clearing its remembered
+                // height before replacement cards arrive collapses the battle row for one frame.
                 return;
             }
             if (!enabled) {
