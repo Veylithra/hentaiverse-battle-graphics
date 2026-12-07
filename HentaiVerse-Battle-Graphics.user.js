@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.191
+// @version      1.6.192
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -265,16 +265,16 @@
     function getAvailableSceneArt() {
         return Object.assign({}, sceneArt, ...getAssetPacks('map').map(pack => pack.maps));
     }
-    function getAvailablePortraitArt() {
-        const normal = selectedMonsterArtVersion === '400' ? [] : getAssetPacks('monster-normal').filter(pack => pack.label === selectedMonsterArtVersion).map(pack => pack.portraits);
-        const named = selectedMonsterArtVersion === '400' ? [] : getAssetPacks('monster-named').filter(pack => pack.label === selectedMonsterArtVersion).map(pack => pack.portraits);
-        return Object.assign({}, portraitArt, ...normal, eliteMonsterPortraitArt, ...named);
+    function getAvailablePortraitArt(selectedVersion, basePortraitArt, namedPortraitArt) {
+        const normal = selectedVersion === '400' ? [] : getAssetPacks('monster-normal').filter(pack => pack.label === selectedVersion).map(pack => pack.portraits);
+        const named = selectedVersion === '400' ? [] : getAssetPacks('monster-named').filter(pack => pack.label === selectedVersion).map(pack => pack.portraits);
+        return Object.assign({}, basePortraitArt, ...normal, namedPortraitArt, ...named);
     }
     function getAssetProfiles(category) {
         const builtIn = {
             character:[{ key:'캐릭터_핸로롱', label:'핸로롱', frames:compactAvatarFrames }, { key:'캐릭터_모브', label:'모브', frames:mobAvatarFrames }],
-            'monster-normal':[{ key:'일반_기본', label:'기본', portraits:portraitArt }],
-            'monster-named':[{ key:'네임드_기본', label:'기본', portraits:eliteMonsterPortraitArt }],
+            'monster-normal':[{ key:'일반_기본', label:'기본', source:'bundled' }],
+            'monster-named':[{ key:'네임드_기본', label:'기본', source:'bundled' }],
             map:[{ key:'맵_기본', label:'기본', maps:sceneArt }],
             effect:[{ key:'이펙트_기본', label:'기본', effects:{ renderer:'builtin-css' } }],
             sound:[{ key:'효과음_기본', label:'기본', sounds:{ renderer:'builtin-webaudio' } }],
@@ -825,7 +825,7 @@
         }
 
         function activeAvatarArt() { return compactAvatarArt; }
-        function activePortraitArt() { return getAvailablePortraitArt(); }
+        function activePortraitArt() { return getAvailablePortraitArt(selectedMonsterArtVersion, portraitArt, eliteMonsterPortraitArt); }
 
         function readPlayerHealthRatio() {
             const vitals = document.getElementById('pane_vitals');
