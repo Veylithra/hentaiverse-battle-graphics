@@ -399,7 +399,7 @@
     const defaultAvatarHealthThreshold = 70;
     const defaultAvatar = 'saint';
 
-    function installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl) {
+    function installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl, avatarScaleWidget) {
         const onIsekaiMap = /^\/isekai(?:\/|$)/i.test(location.pathname);
         const settingsRealm = onIsekaiMap ? 'isekai' : 'persistent';
         const configStorageKey = 'hv-battle-graphics-config-v1';
@@ -2463,11 +2463,19 @@
             hitControls?.remove();
             hitControls = document.createElement('div');
             hitControls.className = 'hv-hit-feedback-controls';
+            const settings = document.createElement('details');
+            settings.className = 'hv-battle-settings';
+            const settingsButton = document.createElement('summary');
+            settingsButton.textContent = isKorean ? '설정' : 'Settings';
+            const settingsPanel = document.createElement('div');
+            settingsPanel.className = 'hv-battle-settings-panel';
+            settings.append(settingsButton, settingsPanel);
             const addToggle = (label, initial, changed) => {
                 const wrap = document.createElement('label'), input = document.createElement('input');
+                wrap.className = 'hv-setting-toggle';
                 input.type = 'checkbox'; input.checked = initial;
                 input.addEventListener('change', event => changed(input.checked, event));
-                wrap.append(input, document.createTextNode(label)); hitControls.append(wrap);
+                wrap.append(input, document.createTextNode(label)); settingsPanel.append(wrap);
             };
             addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
                 hitSoundEnabled = value; try { writeStoredValue(hitSoundPreference, value ? 'on' : 'off'); } catch {}
@@ -2497,7 +2505,7 @@
                 syncCompactBattleLayout();
             });
             layoutLabel.append(layoutSelect);
-            hitControls.append(layoutLabel);
+            settingsPanel.append(layoutLabel);
             const settingsTransfer = document.createElement('span');
             settingsTransfer.className = 'hv-settings-transfer';
             const backupButton = document.createElement('button');
@@ -2547,7 +2555,9 @@
                 }
             });
             settingsTransfer.append(backupButton, restoreButton, backupFileInput);
-            hitControls.append(settingsTransfer);
+            settingsPanel.append(settingsTransfer);
+            if (avatarScaleWidget) settingsPanel.append(avatarScaleWidget);
+            hitControls.append(settings);
             encounterTimerLabel = document.createElement('span');
             encounterTimerLabel.className = 'hv-hit-feedback-time';
             encounterTimerLabel.hidden = true;
@@ -3073,11 +3083,11 @@
                 // This runs on the game page itself, including navigation from E-Hentai random encounters.
                 const desiredWidth = savedBattleSize?.width ?? Math.min(viewportWidth, 1860);
                 const width = Math.min(viewportWidth, desiredWidth);
-                const desiredHeight = Math.max(window.innerHeight || 0, savedBattleSize?.height ?? 0);
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 // Respect the saved overall battle area size when possible; clamp only to the current viewport.
                 if (!current || Math.abs(width - current) >= 2) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
-                document.documentElement.style.setProperty('--hv-battle-layout-height', `${desiredHeight || window.innerHeight}px`);
+                if (savedBattleSize?.height) document.documentElement.style.setProperty('--hv-battle-layout-height', `${savedBattleSize.height}px`);
+                else document.documentElement.style.removeProperty('--hv-battle-layout-height');
             });
         }
         syncBattleViewportWidth();
@@ -3234,12 +3244,10 @@
     sceneLabel.append(sceneCaption, sceneSelect);
     const avatarScaleControl = document.createElement('div');
     avatarScaleControl.className = 'hv-avatar-scale-control';
-    const avatarScaleCaption = document.createElement('span');
-    avatarScaleCaption.className = 'hv-scene-caption';
-    avatarScaleCaption.textContent = isKorean ? '캐릭터 크기' : 'Character size';
+    avatarScaleControl.hidden = true;
     const avatarScaleButtons = document.createElement('span');
     avatarScaleButtons.className = 'hv-avatar-scale-buttons';
-    for (const value of [50, 100, 150]) {
+    for (const value of [50, 100]) {
         const scaleButton = document.createElement('button');
         scaleButton.type = 'button';
         scaleButton.dataset.avatarScale = String(value);
@@ -3258,8 +3266,20 @@
     const avatarScaleInputLabel = document.createElement('label');
     avatarScaleInputLabel.className = 'hv-avatar-scale-input-label';
     avatarScaleInputLabel.append(avatarScaleInput, document.createTextNode('%'));
-    avatarScaleControl.append(avatarScaleCaption, avatarScaleButtons, avatarScaleInputLabel);
-    characterControl.append(avatarLabel, artVersionLabel, sceneLabel, avatarScaleControl);
+    avatarScaleControl.append(avatarScaleButtons, avatarScaleInputLabel);
+    const avatarScaleWidget = document.createElement('div');
+    avatarScaleWidget.className = 'hv-avatar-scale-widget';
+    const avatarScaleToggle = document.createElement('button');
+    avatarScaleToggle.type = 'button';
+    avatarScaleToggle.className = 'hv-avatar-scale-toggle';
+    avatarScaleToggle.textContent = isKorean ? '캐릭터 크기' : 'Character size';
+    avatarScaleToggle.setAttribute('aria-expanded', 'false');
+    avatarScaleToggle.addEventListener('click', () => {
+        avatarScaleControl.hidden = !avatarScaleControl.hidden;
+        avatarScaleToggle.setAttribute('aria-expanded', String(!avatarScaleControl.hidden));
+    });
+    avatarScaleWidget.append(avatarScaleToggle, avatarScaleControl);
+    characterControl.append(avatarLabel, artVersionLabel, sceneLabel);
     const button = document.createElement('button');
     button.type = 'button';
     button.hidden = true;
@@ -3288,7 +3308,7 @@
     `;
     document.head.append(controlStyle);
     document.body.append(control);
-    installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl);
+    installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect, avatarScaleControl, avatarScaleWidget);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startGraphicsUI, { once:true });
     else startGraphicsUI();
