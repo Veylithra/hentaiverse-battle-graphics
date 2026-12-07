@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.141
+// @version      1.6.142
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2229,8 +2229,6 @@
             const boundsByCard = new Map();
             const effectedCards = new Set();
             for (const [hitIndex, { card, amount, critical, lane, element, action }] of batch.entries()) {
-                // Damage audio follows the parsed combat log even when the target card is offscreen.
-                queueCombatHitSound(element, amount, action, hitIndex === batch.length - 1);
                 let bounds = boundsByCard.get(card);
                 if (!bounds) { bounds = card.getBoundingClientRect(); boundsByCard.set(card, bounds); }
                 if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight ||
@@ -2508,12 +2506,15 @@
                 const effect = effectTarget.exec(clause);
                 const rawName = (active?.[2] ?? passive?.[1] ?? effect?.[1])?.trim();
                 if (!rawName || /^(?:you|yourself)(?:\s|$)/i.test(rawName)) continue;
+                const action = performance.now() - latestCombatAction.at < 1800 ? latestCombatAction.kind : 'normal';
+                // Play impact audio from the parsed log before looking up/rendering a target card.
+                queueCombatHitSound(amount[2], amount[1], action);
                 targetIndex ??= getDamageTargets(battle);
                 const card = findDamageCard(rawName, targetIndex.slots, targetIndex.targets);
                 if (!card) continue;
                 const lane = lanes.get(card) ?? 0;
                 lanes.set(card, lane + 1);
-                hits.push({ card, lane, amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action:performance.now() - latestCombatAction.at < 1800 ? latestCombatAction.kind : 'normal' });
+                hits.push({ card, lane, amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action });
             }
             queueCombatVisuals(hits, playerHits);
             if (playerHits.length) playAvatarHit();
