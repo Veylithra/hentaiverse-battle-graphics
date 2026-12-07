@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.200
+// @version      1.6.201
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -554,6 +554,7 @@
         let compactBattleLayout;
         let lastSupportedBattleAt = 0;
         let battleTransitionGraceTimer;
+        let lockedBattleLayoutHeight = 0;
         let alignedBattleGridHeight = 0;
         let alignedBattleGridMeasureUntil = 0;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
@@ -1067,7 +1068,7 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:var(--hv-battle-layout-height,0px);height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
+            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:max(var(--hv-battle-layout-height,0px),var(--hv-layout-stable-height,0px));height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
             body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
@@ -1437,6 +1438,8 @@
                     const pointerId = event.pointerId;
                     const startX = event.clientX, startY = event.clientY;
                     const startRect = compactBattleLayout.getBoundingClientRect();
+                    document.documentElement.style.setProperty('--hv-battle-layout-height', `${Math.ceil(startRect.height)}px`);
+                    resetLockedBattleLayoutHeight();
                     const startWidth = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || startRect.width + 10;
                     const startHeight = startRect.height;
                     const maxWidth = 3600;
@@ -3108,8 +3111,10 @@
                 ? samePanelParent ? battle.parentElement : compactBattleLayout?.isConnected ? compactBattleLayout : undefined
                 : undefined;
             if (layout !== compactBattleLayout) {
+                compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
+                lockedBattleLayoutHeight = 0;
                 alignedBattleGridHeight = 0;
                 alignedBattleGridMeasureUntil = layout ? performance.now() + 1500 : 0;
                 layout?.classList.add('hv-compact-battle-layout');
@@ -3123,7 +3128,8 @@
                         schedule();
                     }, remaining);
                 }
-                if (grid) clearGrid();
+                // Keep the existing grid in place while the game swaps round cards.
+                // clearGrid() removes its min-height and makes the whole battle row collapse.
                 return;
             }
             if (!enabled) {
@@ -3293,6 +3299,13 @@
                 card.classList.contains('hv-battle-defeated')), potionCount, fresh);
             if (!roundChanged && playerUsedSkill) startChant();
             if (!roundChanged && playerAttacked) playCompactAttack();
+            if (compactBattleLayout?.isConnected) {
+                const currentHeight = Math.ceil(compactBattleLayout.getBoundingClientRect().height);
+                if (currentHeight > lockedBattleLayoutHeight) {
+                    lockedBattleLayoutHeight = currentHeight;
+                    compactBattleLayout.style.setProperty('--hv-layout-stable-height', `${lockedBattleLayoutHeight}px`);
+                }
+            }
         }
 
         function schedule() {
@@ -3321,8 +3334,12 @@
             });
         }
         syncBattleViewportWidth();
-        window.addEventListener('resize', () => { syncBattleViewportWidth(); schedule(); }, { passive:true });
-        window.visualViewport?.addEventListener('resize', () => { syncBattleViewportWidth(); schedule(); }, { passive:true });
+        const resetLockedBattleLayoutHeight = () => {
+            lockedBattleLayoutHeight = 0;
+            compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
+        };
+        window.addEventListener('resize', () => { resetLockedBattleLayoutHeight(); syncBattleViewportWidth(); schedule(); }, { passive:true });
+        window.visualViewport?.addEventListener('resize', () => { resetLockedBattleLayoutHeight(); syncBattleViewportWidth(); schedule(); }, { passive:true });
         window.addEventListener('jpx_ctrlWidget_update', () => { requestAnimationFrame(() => { syncAvatar(); schedule(); }); });
 
         button.addEventListener('click', () => {
