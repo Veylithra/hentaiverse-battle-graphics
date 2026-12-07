@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.169
+// @version      1.6.171
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1000,10 +1000,10 @@
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
             .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
-            .hv-battle-grid>.hv-jpx-slot-12{grid-column:var(--hv-jpx-grid-column,3)!important;grid-row:var(--hv-jpx-grid-row,5)!important;order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:var(--hv-monster-height)!important;min-height:var(--hv-monster-height)!important;max-height:var(--hv-monster-height)!important;justify-self:stretch!important;align-self:stretch!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
+            .hv-battle-grid>.hv-jpx-slot-12{order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:var(--hv-monster-height)!important;min-height:var(--hv-monster-height)!important;max-height:var(--hv-monster-height)!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
+            .hv-battle-grid>.hv-jpx-grid-spacer{order:0!important;box-sizing:border-box!important;min-width:0!important;height:var(--hv-monster-height)!important;visibility:hidden!important;pointer-events:none!important}
             .hv-jpx-slot-12>#ctrl-widget,.hv-jpx-slot-12>.jpx-control-widget{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;transform:none!important;overflow:auto!important}
             .hv-jpx-slot-12 .jpx-control-widget{position:static!important;inset:auto!important;float:none!important;box-sizing:border-box!important;max-width:100%!important}
-            .hv-battle-grid>.hv-jpx-grid-pinned{position:relative!important;inset:auto!important;float:none!important;grid-column:var(--hv-jpx-grid-column,3)!important;grid-row:var(--hv-jpx-grid-row,5)!important;order:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;align-self:start!important;z-index:30!important}
             .hv-monster-effect-layer{position:absolute;inset:0;z-index:240;overflow:visible;pointer-events:none;contain:layout style}
             .hv-monster-effect-layer .hv-element-impact{position:absolute;z-index:1}
             .hv-monster-effect-layer .hv-battle-damage{position:absolute;z-index:2}
@@ -1303,9 +1303,11 @@
 
 
         function restoreJpxWidget() {
+            const dockParent = jpxSlot12?.parentElement;
+            for (const child of Array.from(dockParent?.children ?? [])) {
+                if (child.classList.contains('hv-jpx-grid-spacer')) child.remove();
+            }
             if (jpxDockedWidget) {
-                jpxDockedWidget.classList.remove('hv-jpx-grid-pinned');
-                jpxDockedWidget.style.removeProperty('--hv-jpx-grid-row');
                 for (const [property, saved] of Object.entries(jpxWidgetHome?.styles ?? {})) {
                     if (saved.value) jpxDockedWidget.style.setProperty(property, saved.value, saved.priority);
                     else jpxDockedWidget.style.removeProperty(property);
@@ -1336,7 +1338,7 @@
                 pool.find(node => !pool.some(other => other !== node && other.contains(node))) ?? pool[0];
         }
 
-        function syncJpxWidgetPin(parent, monsterCards = undefined) {
+        function syncJpxWidgetPin(parent) {
             const widget = findJpxWidget();
             if (!jpxPinEnabled || !parent || !widget) { restoreJpxWidget(); return; }
             if (jpxDockedWidget !== widget) {
@@ -1351,28 +1353,40 @@
                 jpxSlot12?.remove();
                 jpxSlot12 = document.createElement('div');
                 jpxSlot12.className = 'hv-jpx-slot-12';
-                jpxSlot12.setAttribute('aria-label', 'JPX 12번 슬롯');
+                jpxSlot12.setAttribute('aria-label', 'JPX 오른쪽 아래 슬롯');
                 parent.append(jpxSlot12);
             }
-            const layout = getComputedStyle(parent);
-            const renderedColumns = layout.gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length;
-            const configuredColumns = Number.parseInt(layout.getPropertyValue('--hv-monster-columns'), 10) || 3;
-            const columns = Math.max(1, renderedColumns || configuredColumns);
-            const cardCount = monsterCards?.length ?? parent.querySelectorAll('.btm1[id^="mkey_"]').length;
-            const nextSlot = cardCount + 1;
-            const bottomRightSlot = Math.ceil(nextSlot / columns) * columns;
-            const widgetColumn = ((bottomRightSlot - 1) % columns) + 1;
-            const widgetRow = 2 + Math.floor((bottomRightSlot - 1) / columns);
-            parent.style.setProperty('--hv-jpx-grid-column', String(widgetColumn));
-            parent.style.setProperty('--hv-jpx-grid-row', String(widgetRow));
-            jpxSlot12.style.setProperty('grid-column', String(widgetColumn), 'important');
-            jpxSlot12.style.setProperty('grid-column-start', String(widgetColumn), 'important');
-            jpxSlot12.style.setProperty('grid-column-end', String(widgetColumn + 1), 'important');
-            jpxSlot12.style.setProperty('grid-row', String(widgetRow), 'important');
-            jpxSlot12.style.setProperty('grid-row-start', String(widgetRow), 'important');
-            jpxSlot12.style.setProperty('grid-row-end', String(widgetRow + 1), 'important');
+            const columns = Math.max(1, Number.parseInt(parent.style.getPropertyValue('--hv-monster-columns'), 10) || 3);
+            const cardCount = parent.querySelectorAll('.btm1[id^="mkey_"]').length;
+            const row = 2 + Math.floor(cardCount / columns);
+            const nextCell = cardCount % columns + 1;
+            const neededSpacers = [];
+            for (let column = nextCell; column < columns; column++) neededSpacers.push(column);
+            let spacers = Array.from(parent.children).filter(child => child.classList.contains('hv-jpx-grid-spacer'));
+            while (spacers.length > neededSpacers.length) spacers.pop().remove();
+            while (spacers.length < neededSpacers.length) {
+                const spacer = document.createElement('div');
+                spacer.className = 'hv-jpx-grid-spacer';
+                spacer.setAttribute('aria-hidden', 'true');
+                parent.append(spacer);
+                spacers.push(spacer);
+            }
+            spacers.forEach((spacer, index) => {
+                const column = neededSpacers[index];
+                const gridColumn = `${column} / ${column + 1}`;
+                const gridRow = `${row} / ${row + 1}`;
+                if (spacer.style.getPropertyValue('grid-column') !== gridColumn || spacer.style.getPropertyPriority('grid-column') !== 'important')
+                    spacer.style.setProperty('grid-column', gridColumn, 'important');
+                if (spacer.style.getPropertyValue('grid-row') !== gridRow || spacer.style.getPropertyPriority('grid-row') !== 'important')
+                    spacer.style.setProperty('grid-row', gridRow, 'important');
+            });
+            const widgetColumn = `${columns} / ${columns + 1}`;
+            const widgetRow = `${row} / ${row + 1}`;
+            if (jpxSlot12.style.getPropertyValue('grid-column') !== widgetColumn || jpxSlot12.style.getPropertyPriority('grid-column') !== 'important')
+                jpxSlot12.style.setProperty('grid-column', widgetColumn, 'important');
+            if (jpxSlot12.style.getPropertyValue('grid-row') !== widgetRow || jpxSlot12.style.getPropertyPriority('grid-row') !== 'important')
+                jpxSlot12.style.setProperty('grid-row', widgetRow, 'important');
             if (widget.parentElement !== jpxSlot12) jpxSlot12.append(widget);
-            widget.classList.add('hv-jpx-grid-pinned');
             const pinnedStyles = {
                 position:'relative', inset:'auto', top:'auto', right:'auto', bottom:'auto', left:'auto',
                 float:'none', 'grid-column':'auto', 'grid-row':'auto', order:'0', width:'100%', height:'100%',
@@ -2345,7 +2359,7 @@
             });
             addToggle(labels.pinJpx, jpxPinEnabled, value => {
                 jpxPinEnabled = value; try { writeStoredValue(jpxPinPreference, value ? 'on' : 'off'); } catch {}
-                syncJpxWidgetPin(grid, Array.from(grid?.querySelectorAll('.btm1[id^="mkey_"]') ?? []));
+                syncJpxWidgetPin(grid);
             });
             encounterTimerLabel = document.createElement('span');
             encounterTimerLabel.className = 'hv-hit-feedback-time';
@@ -2745,7 +2759,6 @@
                 grid.classList.add('hv-battle-grid');
             }
             ensureHitFeedbackControls(parent);
-            syncJpxWidgetPin(parent, nativeCards);
             const playerBounds = document.getElementById('battle_left')?.getBoundingClientRect();
             const gridBounds = parent.getBoundingClientRect();
             if (playerBounds && gridBounds.width) {
@@ -2753,17 +2766,13 @@
                 const value = `${alignedHeight}px`;
                 if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
             }
-            const gridWidth = parent.clientWidth || gridBounds.width;
             const cardCount = nativeCards.length;
-            const lockThreeColumns = cardCount >= 8;
-            const columns = lockThreeColumns ? 3 : Math.max(1, Math.min(3, Math.floor((gridWidth + 6) / 226)));
+            const columns = cardCount >= 8 ? 3 : cardCount >= 2 ? 2 : 1;
             parent.style.setProperty('--hv-monster-columns', String(columns));
-            const fixedGridColumns = lockThreeColumns ? 'repeat(3,minmax(0,1fr))' : '';
-            if (fixedGridColumns) {
-                if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
-                    parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
-            } else if (parent.style.getPropertyValue('grid-template-columns')) parent.style.removeProperty('grid-template-columns');
-            syncJpxWidgetPin(parent, nativeCards);
+            const fixedGridColumns = `repeat(${columns},minmax(0,1fr))`;
+            if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
+                parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
+            syncJpxWidgetPin(parent);
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
                 face.root.remove();
