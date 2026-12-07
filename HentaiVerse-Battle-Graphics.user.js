@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.161
+// @version      1.6.162
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2022,6 +2022,11 @@
         let latestCombatAction = { kind:'normal', at:0 };
         const maxCombatSoundDelayMs = 180;
         let pendingSkillSound, pendingCombatHitSound;
+        let combatAudioRearmPending = true;
+        function scheduleCombatAudioRearm() {
+            combatAudioRearmPending = true;
+            pendingSkillSound = pendingCombatHitSound = undefined;
+        }
         function flushPendingCombatSounds() {
             if (!combatAudioContext || combatAudioContext.state !== 'running') return;
             const now = performance.now();
@@ -2039,6 +2044,10 @@
         function unlockCombatAudio(event) {
             const AudioContextType = window.AudioContext || window.webkitAudioContext;
             if (!AudioContextType || !hitSoundEnabled) return;
+            if (event?.isTrusted && combatAudioRearmPending) {
+                combatAudioRearmPending = false;
+                resetCombatAudioEngine();
+            }
             if (combatAudioContext?.state === 'closed') {
                 combatAudioContext = undefined;
                 combatAudioBuffers = undefined;
@@ -2084,6 +2093,19 @@
         let nextCombatHitAt = 0;
         let nextSkillSoundAt = 0;
         let magicCastUntil = 0;
+        function resetCombatAudioEngine() {
+            pendingSkillSound = pendingCombatHitSound = undefined;
+            nextCombatSoundAt = nextCombatHitAt = nextSkillSoundAt = magicCastUntil = 0;
+            for (const voice of activeCombatVoices) { try { voice.stop(); } catch {} }
+            activeCombatVoices.clear();
+            const previous = combatAudioContext;
+            combatAudioContext = combatAudioBuffers = combatAudioLoading = undefined;
+            if (previous && previous.state !== 'closed') { try { previous.close(); } catch {} }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) scheduleCombatAudioRearm();
+        }, { passive:true });
+        window.addEventListener('pageshow', scheduleCombatAudioRearm, { passive:true });
         function playMagicSkillSound(now) {
             const context = combatAudioContext;
             const master = context.createGain(), toneFilter = context.createBiquadFilter(), compressor = context.createDynamicsCompressor();
@@ -2648,6 +2670,7 @@
 
         function refresh() {
             const battle = document.querySelector('#battle_right');
+            if (battle !== previousBattle) scheduleCombatAudioRearm();
             if (!battle && document.querySelector('#eqsb > .eqb')) readTwoHandedWeapon();
             if (battle) {
                 syncAvatar();
@@ -2809,6 +2832,7 @@
             let playerUsedSkill = false;
             let potionCount = 0;
             const fresh = previousBattle === battle || previousRows.length ? freshBattleRows(rows, previousRows) : [];
+            if (fresh.some(({ line }) => /^Initializing\b/i.test(line))) scheduleCombatAudioRearm();
             if (fresh.length) {
                 for (const { line } of fresh) {
                     if (/^You (?:have )?(?:use|used|drink|drank|consumed) (?:an? |the )?(?:Energy Drink|Stamina Potion)\.?$/i.test(line)) potionCount++;
@@ -2826,6 +2850,7 @@
             previousBattle = battle;
             const roundChanged = updateRoundTrack(parent, battle, rows, nativeCards.every(card =>
                 card.classList.contains('hv-battle-defeated')), potionCount, fresh);
+            if (roundChanged) scheduleCombatAudioRearm();
             if (!roundChanged && playerUsedSkill) startChant();
             if (!roundChanged && playerAttacked) playCompactAttack();
         }
