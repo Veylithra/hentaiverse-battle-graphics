@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.156
+// @version      1.6.158
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -379,30 +379,77 @@
     function installBattleGraphics(button, characterSelect, characterControl, sceneSelect, avatarStateSelect, avatarThresholdSelect, artVersionSelect, monsterArtVersionSelect) {
         const onIsekaiMap = /^\/isekai(?:\/|$)/i.test(location.pathname);
         const settingsRealm = onIsekaiMap ? 'isekai' : 'persistent';
-        const realmPreferenceKey = key => `${key}:${settingsRealm}`;
-        function readRealmPreference(key) {
+        const configStorageKey = 'hv-battle-graphics-config-v1';
+        function readSettingsDocument() {
+            const raw = localStorage.getItem(configStorageKey);
+            if (raw === null) return { version:1, settings:{} };
+            const document = JSON.parse(raw);
+            if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('Invalid graphics settings');
+            if (!document.settings || typeof document.settings !== 'object' || Array.isArray(document.settings)) document.settings = {};
+            return document;
+        }
+        function readStoredValue(key) {
             try {
-                const scopedKey = realmPreferenceKey(key);
-                let value = localStorage.getItem(scopedKey);
-                if (value !== null) return value;
-                value = localStorage.getItem(key);
-                if (value !== null) localStorage.setItem(scopedKey, value);
-                return value;
+                const settings = readSettingsDocument().settings;
+                return Object.hasOwn(settings, key) ? settings[key] : null;
             } catch { return null; }
         }
+        function writeStoredValue(key, value) {
+            try {
+                const document = readSettingsDocument();
+                document.settings[key] = String(value);
+                localStorage.setItem(configStorageKey, JSON.stringify(document));
+                return true;
+            } catch { return false; }
+        }
+        function migrateLegacySettings(keys) {
+            try {
+                const document = readSettingsDocument();
+                for (const key of keys) {
+                    if (Object.hasOwn(document.settings, key)) continue;
+                    const value = localStorage.getItem(key);
+                    if (value !== null) document.settings[key] = value;
+                }
+                document.version = 1;
+                localStorage.setItem(configStorageKey, JSON.stringify(document));
+                for (const key of keys) localStorage.removeItem(key);
+            } catch {}
+        }
+        const realmPreferenceKey = key => `${key}:${settingsRealm}`;
+        function readRealmPreference(key) {
+            const scopedKey = realmPreferenceKey(key);
+            let value = readStoredValue(scopedKey);
+            if (value !== null) return value;
+            value = readStoredValue(key);
+            if (value !== null) writeStoredValue(scopedKey, value);
+            return value;
+        }
         function saveRealmPreference(key, value) {
-            try { localStorage.setItem(realmPreferenceKey(key), value); } catch {}
+            writeStoredValue(realmPreferenceKey(key), value);
         }
         const preference = 'hv-korean-battle-graphics';
         const hitSoundPreference = 'hv-combat-hit-sound';
         const hitEffectPreference = 'hv-combat-hit-effect';
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
+        const legacySettingsKeys = new Set([
+            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, scenePreference,
+            avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference,
+            artVersionPreference, monsterArtVersionPreference,
+        ]);
+        for (const realm of ['persistent','isekai']) {
+            for (const key of [avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, artVersionPreference, monsterArtVersionPreference])
+                legacySettingsKeys.add(`${key}:${realm}`);
+            const stamina = `hv-korean-stamina:${realm}`;
+            legacySettingsKeys.add(stamina);
+            legacySettingsKeys.add(`${stamina}:estimate`);
+        }
+        migrateLegacySettings(legacySettingsKeys);
         let hitSoundEnabled = true;
         let hitEffectEnabled = true;
         let jpxPinEnabled = true;
-        try { hitSoundEnabled = localStorage.getItem(hitSoundPreference) !== 'off'; } catch {}
-        try { hitEffectEnabled = localStorage.getItem(hitEffectPreference) !== 'off'; } catch {}
-        try { jpxPinEnabled = localStorage.getItem(jpxPinPreference) !== 'off'; } catch {}
+        try { hitSoundEnabled = readStoredValue(hitSoundPreference) !== 'off'; } catch {}
+        try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
+        try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
         let hitControls, encounterTimerLabel, encounterClockSource, encounterClockPoll;
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
@@ -533,23 +580,25 @@
         const weaponKey = `hv-graphics-weapon:${settingsRealm}`;
         function readScenePreference() {
             const candidates = [];
-            try { candidates.push(localStorage.getItem(scenePreference)); } catch {}
+            try { candidates.push(readStoredValue(scenePreference)); } catch {}
             try { candidates.push(sessionStorage.getItem(scenePreference)); } catch {}
             try {
                 const cookie = document.cookie.split(';').map(value => value.trim())
                     .find(value => value.startsWith('hvGraphicsScene='));
                 if (cookie) candidates.push(decodeURIComponent(cookie.slice('hvGraphicsScene='.length)));
             } catch {}
-            return candidates.find(value => Object.hasOwn(sceneArt, value ?? '')) ?? '';
+            const saved = candidates.find(value => Object.hasOwn(sceneArt, value ?? '')) ?? '';
+            if (saved) writeStoredValue(scenePreference, saved);
+            try { sessionStorage.removeItem(scenePreference); } catch {}
+            try { document.cookie = 'hvGraphicsScene=; Max-Age=0; Path=/; Domain=hentaiverse.org; SameSite=Lax; Secure'; } catch {}
+            return saved;
         }
         function saveScenePreference(value) {
-            try { localStorage.setItem(scenePreference, value); } catch {}
-            try { sessionStorage.setItem(scenePreference, value); } catch {}
-            try {
-                document.cookie = `hvGraphicsScene=${encodeURIComponent(value)}; Max-Age=31536000; Path=/; Domain=hentaiverse.org; SameSite=Lax; Secure`;
-            } catch {}
+            try { writeStoredValue(scenePreference, value); } catch {}
+            try { sessionStorage.removeItem(scenePreference); } catch {}
+            try { document.cookie = 'hvGraphicsScene=; Max-Age=0; Path=/; Domain=hentaiverse.org; SameSite=Lax; Secure'; } catch {}
         }
-        try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
+        try { enabled = readStoredValue(preference) !== 'off'; } catch {}
         chosenScene = readScenePreference() || 'dungeon';
         sceneSelect.value = chosenScene;
         try {
@@ -834,9 +883,9 @@
         let staminaEstimate;
         let staminaCheckpoint;
         try {
-            const saved = localStorage.getItem(staminaKey);
+            const saved = readStoredValue(staminaKey);
             if (saved && /^\d+(?:\.\d+)?$/.test(saved)) rememberedStamina = saved;
-            const cached = JSON.parse(localStorage.getItem(estimateKey) ?? 'null');
+            const cached = JSON.parse(readStoredValue(estimateKey) ?? 'null');
             if (cached && Number.isSafeInteger(cached.value) && cached.value >= 0) {
                 staminaEstimate = cached.value;
                 if (Number.isInteger(cached.round) && Number.isInteger(cached.total) &&
@@ -869,7 +918,7 @@
         function saveEstimate() {
             if (staminaEstimate === undefined) return;
             try {
-                localStorage.setItem(estimateKey, JSON.stringify({ value:staminaEstimate, ...staminaCheckpoint }));
+                writeStoredValue(estimateKey, JSON.stringify({ value:staminaEstimate, ...staminaCheckpoint }));
             } catch {}
         }
 
@@ -889,7 +938,7 @@
             if (fresh) {
                 rememberedStamina = current;
                 staminaEstimate = Math.round(Number(current) * 100);
-                try { localStorage.setItem(staminaKey, current); } catch {}
+                try { writeStoredValue(staminaKey, current); } catch {}
             }
             if (battle && round > 0 && total >= round) {
                 const sameBattle = previous && previous.total === total && round >= previous.round &&
@@ -2256,15 +2305,15 @@
                 wrap.append(input, document.createTextNode(label)); hitControls.append(wrap);
             };
             addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
-                hitSoundEnabled = value; try { localStorage.setItem(hitSoundPreference, value ? 'on' : 'off'); } catch {}
+                hitSoundEnabled = value; try { writeStoredValue(hitSoundPreference, value ? 'on' : 'off'); } catch {}
                 if (value) unlockCombatAudio(event);
                 else { pendingSkillSound = pendingCombatHitSound = undefined; }
             });
             addToggle(labels.effectHits, hitEffectEnabled, value => {
-                hitEffectEnabled = value; try { localStorage.setItem(hitEffectPreference, value ? 'on' : 'off'); } catch {}
+                hitEffectEnabled = value; try { writeStoredValue(hitEffectPreference, value ? 'on' : 'off'); } catch {}
             });
             addToggle(labels.pinJpx, jpxPinEnabled, value => {
-                jpxPinEnabled = value; try { localStorage.setItem(jpxPinPreference, value ? 'on' : 'off'); } catch {}
+                jpxPinEnabled = value; try { writeStoredValue(jpxPinPreference, value ? 'on' : 'off'); } catch {}
                 syncJpxWidgetPin(grid, Array.from(grid?.querySelectorAll('.btm1[id^="mkey_"]') ?? []));
             });
             encounterTimerLabel = document.createElement('span');
@@ -2674,7 +2723,8 @@
                 if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
             }
             const gridWidth = parent.clientWidth || gridBounds.width;
-            const columns = Math.max(1, Math.min(3, Math.floor((gridWidth + 6) / 226)));
+            const cardCount = parent.querySelectorAll('.btm1[id^="mkey_"]').length;
+            const columns = cardCount === 8 ? 3 : Math.max(1, Math.min(3, Math.floor((gridWidth + 6) / 226)));
             parent.style.setProperty('--hv-monster-columns', String(columns));
             syncJpxWidgetPin(parent);
             for (const [card, face] of cards) {
@@ -2811,7 +2861,7 @@
             monsterPortraits.clear();
             unusedPortraits.length = 0;
             previousBattle = undefined;
-            try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch {}
+            try { writeStoredValue(preference, enabled ? 'on' : 'off'); } catch {}
             refresh();
             readDamageRows();
         });
