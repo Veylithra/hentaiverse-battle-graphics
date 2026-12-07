@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.207
+// @version      1.6.208
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1516,42 +1516,6 @@
             if (Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) window.scrollTo(battlePageScrollAnchorX, battlePageScrollAnchorY);
         }
 
-        function stabilizeBattlePageScrollAfterRound() {
-            let frames = 0;
-            let correctedY = 0;
-            const layout = compactBattleLayout;
-            let layoutTop = layout?.getBoundingClientRect().top;
-            const check = () => {
-                if (!document.documentElement.classList.contains('hv-simple-battle') || !layout?.isConnected) {
-                    battlePageScrollAnchorX = window.scrollX;
-                    battlePageScrollAnchorY = window.scrollY;
-                    return;
-                }
-                const rect = layout.getBoundingClientRect();
-                if (performance.now() < battlePageScrollIntentUntil) {
-                    // The player is scrolling; restart the visual anchor from their chosen position.
-                    battlePageScrollAnchorX = window.scrollX;
-                    battlePageScrollAnchorY = window.scrollY;
-                    layoutTop = rect.top;
-                    return;
-                }
-                // Keep the whole battle row at the same screen coordinate when content above it
-                // changes height during a round swap. Scroll anchoring alone cannot detect this.
-                const delta = rect.top - layoutTop;
-                if (Math.abs(delta) > 1 && Math.abs(correctedY + delta) <= 96) {
-                    const correction = Math.max(-18, Math.min(18, delta));
-                    const nextY = Math.max(0, window.scrollY + correction);
-                    correctedY += nextY - window.scrollY;
-                    battlePageScrollAnchorX = window.scrollX;
-                    battlePageScrollAnchorY = nextY;
-                    window.scrollTo(window.scrollX, nextY);
-                }
-                guardBattlePageScroll();
-                if (++frames < 90) requestAnimationFrame(check);
-            };
-            requestAnimationFrame(check);
-        }
-
         function updateButton(active) {
             button.hidden = !active;
             characterControl.hidden = !active || !enabled;
@@ -2337,7 +2301,6 @@
             if (roundChanged) {
                 stopChant();
                 startCompactIdle();
-                stabilizeBattlePageScrollAfterRound();
             }
             return roundChanged;
         }
