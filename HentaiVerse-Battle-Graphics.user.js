@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.166
+// @version      1.6.167
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -17,6 +17,27 @@
 
 (() => {
     'use strict';
+
+    // Give mobile browsers a device-width layout viewport so the battle page can use its mobile grid.
+    const mobileViewportUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        (/MacIntel/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
+    if (mobileViewportUA) {
+        const applyMobileViewport = () => {
+            const head = document.head;
+            if (!head) return false;
+            let meta = head.querySelector('meta[name="viewport"]');
+            if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; head.append(meta); }
+            const rest = String(meta.content || '').split(',').map(value => value.trim()).filter(Boolean)
+                .filter(value => !/^(?:width|initial-scale)\s*=/i.test(value));
+            meta.content = ['width=device-width', 'initial-scale=1', ...rest].join(', ');
+            return true;
+        };
+        if (!applyMobileViewport()) {
+            const observer = new MutationObserver(() => { if (applyMobileViewport()) observer.disconnect(); });
+            observer.observe(document, { childList:true, subtree:true });
+            document.addEventListener('DOMContentLoaded', applyMobileViewport, { once:true });
+        }
+    }
 
     const instanceKey = '__hvBattleGraphicsInstance';
     if (window[instanceKey]) return;
