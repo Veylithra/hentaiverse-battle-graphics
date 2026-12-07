@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.183
+// @version      1.6.187
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -144,7 +144,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'견습', version400:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', fitCurrentWindow:'현재 창에 맞춤', restoreViewDefaults:'기본값 복원', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -154,7 +154,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Apprentice', version400:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', fitCurrentWindow:'Fit current window', restoreViewDefaults:'Restore defaults', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -458,9 +458,8 @@
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
         const battleLayoutPreference = 'hv-battle-layout-mode-v1';
         const battleResizePreference = 'hv-battle-window-size-v1';
-        const battleZoomPreference = 'hv-battle-graphics-zoom-v1';
         const legacySettingsKeys = new Set([
-            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, battleResizePreference, battleZoomPreference, scenePreference,
+            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, battleResizePreference, scenePreference,
             avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
@@ -476,7 +475,6 @@
         let hitEffectEnabled = true;
         let jpxPinEnabled = true;
         let battleLayoutMode = 'right';
-        let graphicsZoomPercent = 100;
         let savedBattleSize;
         try {
             const parsedSize = JSON.parse(readStoredValue(battleResizePreference) ?? 'null');
@@ -492,14 +490,9 @@
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
         try { battleLayoutMode = readStoredValue(battleLayoutPreference) === 'below' ? 'below' : 'right'; } catch {}
-        try {
-            const savedZoom = Number(readStoredValue(battleZoomPreference));
-            if (Number.isFinite(savedZoom)) graphicsZoomPercent = Math.min(200, Math.max(50, Math.round(savedZoom / 10) * 10));
-        } catch {}
-        document.documentElement.style.setProperty('--hv-graphics-zoom', String(graphicsZoomPercent / 100));
-        document.body.classList.toggle('hv-graphics-zoomed', graphicsZoomPercent > 100);
+
         let hitControls, encounterTimerLabel, encounterClockSource, encounterClockPoll;
-        let completionPanelButton, stagedLogSource;
+        let stagedLogSource;
         const hiddenNativeLogShells = new Set();
         const hiddenCompletionShells = new Set();
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
@@ -727,7 +720,6 @@
             } catch {}
             syncAvatar(true);
         });
-
 
         sceneSelect.addEventListener('change', () => {
             if (!Object.hasOwn(sceneArt, sceneSelect.value)) return;
@@ -1041,10 +1033,9 @@
         const style = document.createElement('style');
         style.textContent = `
             .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;min-height:var(--hv-battle-layout-height,0px);height:auto!important;max-height:none!important;overflow:visible!important;margin-left:5px!important;margin-right:5px!important}
-            body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important;zoom:var(--hv-graphics-zoom,1)!important}
+            body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
-            html.hv-mobile-battle-width body.hv-simple-battle.hv-graphics-zoomed{overflow-x:auto!important}
             body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}
             html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
@@ -1092,8 +1083,8 @@
             .hv-battle-defeated .hv-battle-face{opacity:.48}
             .hv-battle-damage-layer{position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:none;contain:layout style}
             .hv-battle-grid>.hv-hit-feedback-controls{position:relative;grid-column:1/-1;grid-row:1;order:-2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
-            .hv-hit-feedback-controls{justify-content:space-between!important}
-            .hv-battle-settings{position:relative;margin-left:auto}
+            .hv-hit-feedback-controls{justify-content:flex-start!important}
+            .hv-battle-settings{position:relative;margin-left:0}
             .hv-battle-settings>summary{list-style:none;cursor:pointer;user-select:none;border:1px solid #625d76;border-radius:5px;padding:4px 11px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif}
             .hv-battle-settings>summary::-webkit-details-marker{display:none}
             .hv-battle-settings[open]>summary{border-color:#bd8eff;color:#ead8ff}
@@ -1103,8 +1094,6 @@
             .hv-battle-settings-panel .hv-setting-toggle input{appearance:none;box-sizing:border-box;width:15px;height:15px;flex:0 0 15px;margin:0;border:2px solid #9991ad;border-radius:50%;background:#222332;cursor:pointer}
             .hv-battle-settings-panel .hv-setting-toggle input:checked{border-color:#bd8eff;background:radial-gradient(circle,#ead8ff 0 3px,#8a57be 3.5px 100%);box-shadow:0 0 5px #bd8eff80}
             .hv-battle-settings-panel .hv-hit-layout-select{display:flex;align-items:center;gap:6px}
-            .hv-view-size-controls{display:flex;flex-wrap:wrap;gap:6px}
-            .hv-view-size-controls button{flex:1 1 auto}
             .hv-battle-settings-panel .hv-settings-transfer{display:flex;flex-wrap:wrap;gap:5px}
             .hv-avatar-scale-widget{display:grid;gap:5px;padding-top:7px;border-top:1px solid #48445d}
             .hv-avatar-scale-toggle{justify-self:start;border:1px solid #625d76;border-radius:5px;padding:4px 8px;background:#242638;color:#eee;font:inherit;cursor:pointer}
@@ -1113,10 +1102,8 @@
             .hv-avatar-scale-buttons{display:inline-flex;gap:4px}
             .hv-avatar-scale-buttons button{border:1px solid #625d76;border-radius:4px;padding:3px 7px;background:#242638;color:#eee;font:inherit;cursor:pointer}
             .hv-avatar-scale-buttons button[aria-pressed="true"]{border-color:#bd8eff;background:#553873;color:#fff}
-            .hv-graphics-zoom-row{display:flex;align-items:center;gap:6px;padding-top:7px;border-top:1px solid #48445d}
-            .hv-graphics-zoom-row button{min-width:30px}
-            .hv-graphics-zoom-value{box-sizing:border-box;width:58px;padding:3px 5px;border:1px solid #625d76;border-radius:4px;background:#10121c;color:#eee;font:inherit}
-            #pane_completion.hv-completion-empty,#pane_completion.hv-completion-collapsed,.hv-native-log-shell-hidden,.hv-empty-completion-shell-hidden{display:none!important}
+            .hv-view-reset-button{border:1px solid #625d76;border-radius:5px;padding:4px 9px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
+            #pane_completion.hv-completion-empty,.hv-native-log-shell-hidden,.hv-empty-completion-shell-hidden{display:none!important}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffd1b8;font:700 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #090912;pointer-events:none}
             .hv-native-encounter-clock-hidden{visibility:hidden!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
@@ -1225,7 +1212,6 @@
             .hv-round-board>.hv-stage-message:not([hidden])+.hv-stage-battle-log{top:84px}
             .hv-round-show-log .hv-stage-message{z-index:3}
             .hv-round-show-log .hv-round-witch{z-index:4}
-
 
             .hv-round-stage.hv-stage-top{margin:4px 0 8px;min-height:455px;background:#1a1f2c}.hv-round-stage.hv-stage-top>.hv-round-board{order:1}.hv-round-stage.hv-stage-top>.hv-round-buffs{order:2}.hv-round-stage.hv-stage-top>.hv-round-header{order:3}.hv-round-stage.hv-stage-top .hv-round-tiles{display:none!important}
             .hv-stage-top .hv-round-header{border-bottom:0;border-top:1px solid #31394b;padding:8px 0 0}
@@ -1412,8 +1398,6 @@
                     const startRect = compactBattleLayout.getBoundingClientRect();
                     const startWidth = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || startRect.width + 10;
                     const startHeight = startRect.height;
-                    const viewportWidth = Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || startWidth);
-                    const zoom = graphicsZoomPercent / 100;
                     const maxWidth = 3600;
                     let nextWidth = startWidth, nextHeight = startHeight;
                     try { handle.setPointerCapture(pointerId); } catch {}
@@ -1421,8 +1405,8 @@
                         if (moveEvent.pointerId !== pointerId) return;
                         // #mainpane is centered: double the pointer delta so its right edge
                         // follows the handle while the left and right sides grow equally.
-                        nextWidth = Math.max(320, Math.min(maxWidth, startWidth + (moveEvent.clientX - startX) * 2 / zoom));
-                        nextHeight = Math.max(360, Math.min(3600, startHeight + (moveEvent.clientY - startY) / zoom));
+                        nextWidth = Math.max(320, Math.min(maxWidth, startWidth + (moveEvent.clientX - startX) * 2));
+                        nextHeight = Math.max(360, Math.min(3600, startHeight + (moveEvent.clientY - startY)));
                         document.documentElement.style.setProperty('--hv-page-width', `${Math.round(nextWidth)}px`);
                         document.documentElement.style.setProperty('--hv-battle-layout-height', `${Math.round(nextHeight)}px`);
                     };
@@ -1448,7 +1432,6 @@
             button.textContent = enabled ? labels.disable : labels.enable;
             button.setAttribute('aria-pressed', String(enabled));
         }
-
 
         function restoreJpxWidget() {
             const dockParent = jpxSlot12?.parentElement;
@@ -1627,27 +1610,17 @@
         function syncCompletionPanel() {
             const pane = document.getElementById('pane_completion');
             if (!pane) {
-                if (completionPanelButton) completionPanelButton.hidden = true;
                 setCompletionScaffoldHidden(null, false);
                 return;
             }
             const hasContent = Boolean(pane.textContent.trim() || pane.querySelector('img[src],table tr,button,input,video'));
             pane.classList.toggle('hv-completion-empty', !hasContent);
             if (!hasContent) {
-                pane.classList.remove('hv-completion-user-open');
-                pane.classList.remove('hv-completion-collapsed');
                 setCompletionScaffoldHidden(pane, true);
-                if (completionPanelButton) completionPanelButton.hidden = true;
                 return;
             }
-            if (!pane.classList.contains('hv-completion-user-open')) pane.classList.add('hv-completion-collapsed');
-            setCompletionScaffoldHidden(pane, pane.classList.contains('hv-completion-collapsed'));
-            if (completionPanelButton) {
-                completionPanelButton.hidden = false;
-                const open = pane.classList.contains('hv-completion-user-open');
-                completionPanelButton.setAttribute('aria-expanded', String(open));
-                completionPanelButton.textContent = isKorean ? (open ? '전투 결과 접기' : '전투 결과 보기') : (open ? 'Hide battle results' : 'Show battle results');
-            }
+            pane.classList.remove('hv-completion-user-open', 'hv-completion-collapsed');
+            setCompletionScaffoldHidden(pane, false);
         }
 
         function restorePlayerHud() {
@@ -2574,11 +2547,7 @@
                 wrap.append(input, document.createTextNode(label)); container.append(wrap);
                 return wrap;
             };
-            addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
-                hitSoundEnabled = value; try { writeStoredValue(hitSoundPreference, value ? 'on' : 'off'); } catch {}
-                if (value) unlockCombatAudio(event);
-                else { pendingSkillSound = pendingCombatHitSound = undefined; }
-            }, 'hv-sound-toggle');
+
             const settings = document.createElement('details');
             settings.className = 'hv-battle-settings';
             const settingsButton = document.createElement('summary');
@@ -2586,6 +2555,11 @@
             const settingsPanel = document.createElement('div');
             settingsPanel.className = 'hv-battle-settings-panel';
             settings.append(settingsButton, settingsPanel);
+            addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
+                hitSoundEnabled = value; try { writeStoredValue(hitSoundPreference, value ? 'on' : 'off'); } catch {}
+                if (value) unlockCombatAudio(event);
+                else { pendingSkillSound = pendingCombatHitSound = undefined; }
+            }, 'hv-sound-toggle', settingsPanel);
             const avatarControlsDock = document.createElement('span');
             avatarControlsDock.className = 'hv-avatar-controls-dock';
             const avatarControls = button.parentElement;
@@ -2616,37 +2590,24 @@
             });
             layoutLabel.append(layoutSelect);
             settingsPanel.append(layoutLabel);
-            const viewSizeControls = document.createElement('div');
-            viewSizeControls.className = 'hv-view-size-controls';
-            const fitWindowButton = document.createElement('button');
-            fitWindowButton.type = 'button';
-            fitWindowButton.className = 'hv-fit-window-button';
-            fitWindowButton.textContent = labels.fitCurrentWindow;
-            fitWindowButton.addEventListener('click', fitBattleToCurrentWindow);
             const restoreViewButton = document.createElement('button');
             restoreViewButton.type = 'button';
-            restoreViewButton.className = 'hv-restore-view-defaults-button';
+            restoreViewButton.className = 'hv-view-reset-button';
             restoreViewButton.textContent = labels.restoreViewDefaults;
             restoreViewButton.addEventListener('click', () => {
                 savedBattleSize = undefined;
-                graphicsZoomPercent = 100;
                 try {
                     const settings = readSettingsDocument();
                     delete settings.settings[battleResizePreference];
-                    delete settings.settings[battleZoomPreference];
                     localStorage.setItem(configStorageKey, JSON.stringify(settings));
                 } catch {}
                 document.documentElement.style.removeProperty('--hv-page-width');
                 document.documentElement.style.removeProperty('--hv-battle-layout-height');
-                document.documentElement.style.setProperty('--hv-graphics-zoom', '1');
-                document.body.classList.remove('hv-graphics-zoomed');
-                zoomInput.value = '100';
                 syncBattleViewportWidth();
                 syncCompactBattleLayout();
                 schedule();
             });
-            viewSizeControls.append(fitWindowButton, restoreViewButton);
-            settingsPanel.append(viewSizeControls);
+            hitControls.append(restoreViewButton);
             const settingsTransfer = document.createElement('span');
             settingsTransfer.className = 'hv-settings-transfer';
             const backupButton = document.createElement('button');
@@ -2698,56 +2659,7 @@
             settingsTransfer.append(backupButton, restoreButton, backupFileInput);
             settingsPanel.append(settingsTransfer);
             if (avatarScaleWidget) settingsPanel.append(avatarScaleWidget);
-            const zoomRow = document.createElement('div');
-            zoomRow.className = 'hv-graphics-zoom-row';
-            const zoomCaption = document.createElement('span');
-            zoomCaption.textContent = isKorean ? '그래픽 확대' : 'Graphics zoom';
-            const zoomDown = document.createElement('button');
-            zoomDown.type = 'button'; zoomDown.textContent = '−'; zoomDown.setAttribute('aria-label', isKorean ? '그래픽 축소' : 'Zoom out');
-            const zoomInput = document.createElement('input');
-            zoomInput.className = 'hv-graphics-zoom-value'; zoomInput.type = 'number'; zoomInput.min = '50'; zoomInput.max = '200'; zoomInput.step = '10'; zoomInput.value = String(graphicsZoomPercent);
-            zoomInput.setAttribute('aria-label', isKorean ? '그래픽 확대 비율, 50에서 200' : 'Graphics zoom percent, 50 to 200');
-            const zoomSuffix = document.createElement('span'); zoomSuffix.textContent = '%';
-            const zoomUp = document.createElement('button');
-            zoomUp.type = 'button'; zoomUp.textContent = '+'; zoomUp.setAttribute('aria-label', isKorean ? '그래픽 확대' : 'Zoom in');
-            const setGraphicsZoom = value => {
-                const parsed = Number(value);
-                if (!Number.isFinite(parsed)) return;
-                if (!savedBattleSize) {
-                    const currentWidth = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width'));
-                    if (Number.isFinite(currentWidth) && currentWidth >= 240) {
-                        savedBattleSize = { version:2, width:Math.round(currentWidth) };
-                        writeStoredValue(battleResizePreference, JSON.stringify(savedBattleSize));
-                    }
-                }
-                graphicsZoomPercent = Math.min(200, Math.max(50, Math.round(parsed / 10) * 10));
-                document.documentElement.style.setProperty('--hv-graphics-zoom', String(graphicsZoomPercent / 100));
-                document.body.classList.toggle('hv-graphics-zoomed', graphicsZoomPercent > 100);
-                zoomInput.value = String(graphicsZoomPercent);
-                writeStoredValue(battleZoomPreference, String(graphicsZoomPercent));
-            };
-            zoomDown.addEventListener('click', () => setGraphicsZoom(graphicsZoomPercent - 10));
-            zoomUp.addEventListener('click', () => setGraphicsZoom(graphicsZoomPercent + 10));
-            zoomInput.addEventListener('change', () => setGraphicsZoom(zoomInput.value));
-            zoomInput.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); setGraphicsZoom(zoomInput.value); zoomInput.blur(); } });
-            zoomRow.append(zoomCaption, zoomDown, zoomInput, zoomSuffix, zoomUp);
-            settingsPanel.append(zoomRow);
-            const completionButton = document.createElement('button');
-            completionButton.type = 'button';
-            completionButton.className = 'hv-completion-toggle';
-            completionButton.hidden = true;
-            completionButton.textContent = isKorean ? '전투 결과 보기' : 'Show battle results';
-            completionButton.setAttribute('aria-expanded', 'false');
-            completionPanelButton = completionButton;
-            completionButton.addEventListener('click', () => {
-                const pane = document.getElementById('pane_completion');
-                if (!pane) return;
-                const show = !pane.classList.contains('hv-completion-user-open');
-                pane.classList.toggle('hv-completion-user-open', show);
-                pane.classList.toggle('hv-completion-collapsed', !show);
-                syncCompletionPanel();
-            });
-            settingsPanel.append(completionButton);
+
             syncCompletionPanel();
             hitControls.append(settings);
             encounterTimerLabel = document.createElement('span');
@@ -3263,21 +3175,6 @@
             queued = true;
             requestAnimationFrame(() => { queued = false; refresh(); });
         }
-        function fitBattleToCurrentWindow() {
-            const viewportWidth = Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
-            if (viewportWidth <= 0) return;
-            const zoom = graphicsZoomPercent / 100;
-            const width = Math.max(240, Math.min(3600, Math.round(viewportWidth / zoom)));
-            document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
-            document.documentElement.style.removeProperty('--hv-battle-layout-height');
-            savedBattleSize = { version:2, width };
-            writeStoredValue(battleResizePreference, JSON.stringify(savedBattleSize));
-            document.documentElement.classList.toggle('hv-mobile-battle-width', window.matchMedia('(pointer:coarse)').matches || viewportWidth < 760);
-            document.body.classList.add('hv-simple-battle');
-            syncCompactBattleLayout();
-            syncJpxWidgetPin(grid);
-            schedule();
-        }
         let viewportWidthSyncQueued = false;
         function syncBattleViewportWidth() {
             if (viewportWidthSyncQueued) return;
@@ -3286,10 +3183,8 @@
                 viewportWidthSyncQueued = false;
                 const viewportWidth = Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
                 if (viewportWidth <= 0) return;
-                // Fit the in-page HentaiVerse layout to the reference window width.
-                // This runs on the game page itself, including navigation from E-Hentai random encounters.
-                const zoom = graphicsZoomPercent / 100;
-                const maxWidth = Math.min(3600, Math.max(240, viewportWidth / zoom));
+                // Preserve a manually resized battle area; otherwise use the standard responsive width.
+                const maxWidth = Math.min(3600, Math.max(240, viewportWidth));
                 const desiredWidth = savedBattleSize?.width ?? Math.min(maxWidth, 1860);
                 const width = Math.max(240, Math.min(3600, desiredWidth));
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
@@ -3356,12 +3251,12 @@
 
     function startGraphicsUI() {
         const previousControl = document.getElementById('hv-battle-controls');
-        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.183') return;
+        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.187') return;
         previousControl?.remove();
         document.querySelectorAll('.hv-hit-feedback-controls, .hv-battle-area-resize-handle').forEach(node => node.remove());
     const control = document.createElement('div');
     control.id = 'hv-battle-controls';
-    control.dataset.hvGraphicsUiVersion = '1.6.183';
+    control.dataset.hvGraphicsUiVersion = '1.6.187';
     const characterControl = document.createElement('div');
     characterControl.className = 'hv-graphics-avatar-choice';
     characterControl.hidden = true;
@@ -3460,7 +3355,7 @@
     avatarScaleCaption.textContent = isKorean ? '캐릭터 크기' : 'Character size';
     const avatarScaleButtons = document.createElement('span');
     avatarScaleButtons.className = 'hv-avatar-scale-buttons';
-    for (const value of [50, 100]) {
+    for (const value of [50, 75, 100]) {
         const scaleButton = document.createElement('button');
         scaleButton.type = 'button';
         scaleButton.dataset.avatarScale = String(value);
