@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.171
+// @version      1.6.173
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -142,7 +142,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'견습', version400:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'타격음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -152,7 +152,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Apprentice', version400:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Hit sounds', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -453,8 +453,9 @@
         const hitSoundPreference = 'hv-combat-hit-sound';
         const hitEffectPreference = 'hv-combat-hit-effect';
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
+        const battleLayoutPreference = 'hv-battle-layout-mode-v1';
         const legacySettingsKeys = new Set([
-            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, scenePreference,
+            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, scenePreference,
             avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
@@ -469,9 +470,11 @@
         let hitSoundEnabled = true;
         let hitEffectEnabled = true;
         let jpxPinEnabled = true;
+        let battleLayoutMode = 'right';
         try { hitSoundEnabled = readStoredValue(hitSoundPreference) !== 'off'; } catch {}
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
+        try { battleLayoutMode = readStoredValue(battleLayoutPreference) === 'below' ? 'below' : 'right'; } catch {}
         let hitControls, encounterTimerLabel, encounterClockSource, encounterClockPoll;
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
@@ -993,9 +996,13 @@
             .hv-compact-battle-layout > #battle_left{grid-column:1}
             .hv-compact-battle-layout > #battle_right{grid-column:2}
             @media(max-width:760px){
-                .hv-compact-battle-layout{grid-template-columns:minmax(0,1fr)}
-                .hv-compact-battle-layout > #battle_right{grid-column:1}
+                .hv-compact-battle-layout{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important}
+                .hv-compact-battle-layout > #battle_left{grid-column:1!important}
+                .hv-compact-battle-layout > #battle_right{grid-column:2!important}
             }
+            .hv-compact-battle-layout.hv-battle-layout-below{grid-template-columns:minmax(0,1fr)!important}
+            .hv-compact-battle-layout.hv-battle-layout-below > #battle_left{grid-column:1!important;grid-row:1!important}
+            .hv-compact-battle-layout.hv-battle-layout-below > #battle_right{grid-column:1!important;grid-row:2!important}
             .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;--hv-monster-columns:3;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;min-width:0;min-height:var(--hv-grid-min-height,0px);overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
@@ -1025,11 +1032,12 @@
             .hv-battle-name{position:absolute;top:5px;left:25px;right:5px;z-index:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;text-shadow:0 1px 3px #000,0 0 5px #000}
             .hv-battle-defeated .hv-battle-face{opacity:.48}
             .hv-battle-damage-layer{position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:none;contain:layout style}
-            .hv-battle-grid>.hv-hit-feedback-controls{position:relative;grid-column:1/-1;grid-row:1;order:-2;display:flex;align-items:center;gap:12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
+            .hv-battle-grid>.hv-hit-feedback-controls{position:relative;grid-column:1/-1;grid-row:1;order:-2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:25px;padding:2px 8px;border:1px solid #48445d;border-radius:6px;background:#171827;color:#d9d2e8;font:600 12px/1.2 system-ui,sans-serif}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:#ffd1b8;font:700 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #090912;pointer-events:none}
             .hv-native-encounter-clock-hidden{visibility:hidden!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
             .hv-hit-feedback-controls input{accent-color:#bd8eff;margin:0}
+            .hv-hit-layout-select select{margin-left:4px;padding:2px 5px;border:1px solid #55516b;border-radius:4px;background:#242638;color:#eee;font:inherit}
             .hv-battle-portrait img.hv-monster-hit-white{animation:hv-monster-hit-white 300ms ease-out}
             .hv-round-witch img.hv-player-hit-red{animation:hv-player-hit-red 330ms ease-out}
             @keyframes hv-monster-hit-white{0%,100%{filter:brightness(1) saturate(1)}16%{filter:brightness(1.38) saturate(.52) contrast(.96) drop-shadow(0 0 7px rgba(255,255,255,.78))}56%{filter:brightness(1.16) saturate(.78) drop-shadow(0 0 4px rgba(255,255,255,.42))}}
@@ -1293,6 +1301,10 @@
             }
         `;
         document.head.append(style);
+
+        function syncCompactBattleLayout() {
+            compactBattleLayout?.classList.toggle('hv-battle-layout-below', battleLayoutMode === 'below');
+        }
 
         function updateButton(active) {
             button.hidden = !active;
@@ -2361,6 +2373,23 @@
                 jpxPinEnabled = value; try { writeStoredValue(jpxPinPreference, value ? 'on' : 'off'); } catch {}
                 syncJpxWidgetPin(grid);
             });
+            const layoutLabel = document.createElement('label');
+            layoutLabel.className = 'hv-hit-layout-select';
+            layoutLabel.append(document.createTextNode(`${labels.battleLayout} `));
+            const layoutSelect = document.createElement('select');
+            layoutSelect.setAttribute('aria-label', labels.battleLayout);
+            for (const [value, label] of [['right', labels.layoutRight], ['below', labels.layoutBelow]]) {
+                const option = document.createElement('option'); option.value = value; option.textContent = label;
+                layoutSelect.append(option);
+            }
+            layoutSelect.value = battleLayoutMode;
+            layoutSelect.addEventListener('change', () => {
+                battleLayoutMode = layoutSelect.value === 'below' ? 'below' : 'right';
+                try { writeStoredValue(battleLayoutPreference, battleLayoutMode); } catch {}
+                syncCompactBattleLayout();
+            });
+            layoutLabel.append(layoutSelect);
+            hitControls.append(layoutLabel);
             encounterTimerLabel = document.createElement('span');
             encounterTimerLabel.className = 'hv-hit-feedback-time';
             encounterTimerLabel.hidden = true;
@@ -2715,10 +2744,11 @@
             const layout = enabled && supported && player?.parentElement === battle.parentElement
                 ? battle.parentElement : undefined;
             if (layout !== compactBattleLayout) {
-                compactBattleLayout?.classList.remove('hv-compact-battle-layout');
+                compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
                 layout?.classList.add('hv-compact-battle-layout');
             }
+            syncCompactBattleLayout();
             if (!enabled || !supported) {
                 if (grid) clearGrid();
                 restorePlayerHud();
