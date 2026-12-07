@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.142
+// @version      1.6.143
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2211,10 +2211,15 @@
             marker.remove();
         }
 
-        function queueCombatVisuals(hits, playerHits) {
-            if (!hits.length && !playerHits.length) return;
+        function queueCombatVisuals(hits, playerHits, soundHits) {
+            if (!hits.length && !playerHits.length && !soundHits.length) return;
             if (hits.length) schedule();
             requestAnimationFrame(() => {
+                // One impact cue per rendered log batch keeps sound aligned with the visible hit group.
+                if (soundHits.length) {
+                    const cue = soundHits[soundHits.length - 1];
+                    queueCombatHitSound(cue.element, cue.amount, cue.action);
+                }
                 showDamageBatch(hits);
                 showPlayerDamageBatch(playerHits);
             });
@@ -2276,7 +2281,6 @@
             const batch = hits;
             showImpactEffect(witchContainer, batch[batch.length - 1]?.element, true, 'incoming');
             batch.forEach((hit,index) => {
-                queueCombatHitSound(hit.element, hit.amount, 'incoming', index === batch.length - 1);
                 const marker = document.createElement('span');
                 marker.className = hit.critical ? 'hv-battle-damage hv-player-damage hv-battle-crit' : 'hv-battle-damage hv-player-damage';
                 marker.dataset.target = 'player';
@@ -2477,6 +2481,7 @@
             let targetIndex;
             const hits = [];
             const playerHits = [];
+            const soundHits = [];
             const lanes = new Map();
             for (const { line } of fresh) {
                 const cast = /^You cast (.+?)\.?$/i.exec(line);
@@ -2500,15 +2505,16 @@
                 const active = outgoingHit.exec(clause);
                 const passive = passiveTarget.exec(verb === 'for' ? clause : `${clause} ${verb}`);
                 if (incomingHit.test(clause) || incomingHit.test(`${clause} ${verb}`)) {
-                    playerHits.push({ amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action:'incoming' });
+                    const playerHit = { amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action:'incoming' };
+                    playerHits.push(playerHit);
+                    soundHits.push(playerHit);
                     continue;
                 }
                 const effect = effectTarget.exec(clause);
                 const rawName = (active?.[2] ?? passive?.[1] ?? effect?.[1])?.trim();
                 if (!rawName || /^(?:you|yourself)(?:\s|$)/i.test(rawName)) continue;
                 const action = performance.now() - latestCombatAction.at < 1800 ? latestCombatAction.kind : 'normal';
-                // Play impact audio from the parsed log before looking up/rendering a target card.
-                queueCombatHitSound(amount[2], amount[1], action);
+                soundHits.push({ element:amount[2], amount:amount[1], action });
                 targetIndex ??= getDamageTargets(battle);
                 const card = findDamageCard(rawName, targetIndex.slots, targetIndex.targets);
                 if (!card) continue;
@@ -2516,7 +2522,7 @@
                 lanes.set(card, lane + 1);
                 hits.push({ card, lane, amount:amount[1], critical:/\b(?:crit\w*|blasts)\b/i.test(clause), element:amount[2], action });
             }
-            queueCombatVisuals(hits, playerHits);
+            queueCombatVisuals(hits, playerHits, soundHits);
             if (playerHits.length) playAvatarHit();
         }
 
