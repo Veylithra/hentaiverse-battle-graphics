@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.178
+// @version      1.6.179
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -477,7 +477,11 @@
         try {
             const parsedSize = JSON.parse(readStoredValue(battleResizePreference) ?? 'null');
             if (parsedSize && Number.isFinite(parsedSize.width) && Number.isFinite(parsedSize.height)) {
-                savedBattleSize = { width:Math.max(320, Math.min(3600, Math.round(parsedSize.width))), height:Math.max(360, Math.min(3600, Math.round(parsedSize.height))) };
+                savedBattleSize = {
+                    width:Math.max(320, Math.min(3600, Math.round(parsedSize.width))),
+                    ...(parsedSize.version === 2 && Number.isFinite(parsedSize.height)
+                        ? { height:Math.max(360, Math.min(3600, Math.round(parsedSize.height))) } : {})
+                };
             }
         } catch {}
         try { hitSoundEnabled = readStoredValue(hitSoundPreference) !== 'off'; } catch {}
@@ -1400,15 +1404,15 @@
                     };
                     const finish = finishEvent => {
                         if (finishEvent.pointerId !== pointerId) return;
-                        handle.removeEventListener('pointermove', move);
-                        handle.removeEventListener('pointerup', finish);
-                        handle.removeEventListener('pointercancel', finish);
-                        savedBattleSize = { width:Math.round(nextWidth), height:Math.round(nextHeight) };
+                        window.removeEventListener('pointermove', move);
+                        window.removeEventListener('pointerup', finish);
+                        window.removeEventListener('pointercancel', finish);
+                        savedBattleSize = { version:2, width:Math.round(nextWidth), height:Math.round(nextHeight) };
                         writeStoredValue(battleResizePreference, JSON.stringify(savedBattleSize));
                     };
-                    handle.addEventListener('pointermove', move);
-                    handle.addEventListener('pointerup', finish);
-                    handle.addEventListener('pointercancel', finish);
+                    window.addEventListener('pointermove', move);
+                    window.addEventListener('pointerup', finish);
+                    window.addEventListener('pointercancel', finish);
                 });
             }
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
@@ -2503,6 +2507,7 @@
                 battleLayoutMode = layoutSelect.value === 'below' ? 'below' : 'right';
                 try { writeStoredValue(battleLayoutPreference, battleLayoutMode); } catch {}
                 syncCompactBattleLayout();
+                schedule();
             });
             layoutLabel.append(layoutSelect);
             settingsPanel.append(layoutLabel);
@@ -2960,7 +2965,8 @@
             const playerBounds = document.getElementById('battle_left')?.getBoundingClientRect();
             const gridBounds = parent.getBoundingClientRect();
             if (playerBounds && gridBounds.width) {
-                const alignedHeight = Math.max(0, Math.ceil(playerBounds.bottom - gridBounds.top));
+                const alignedHeight = compactBattleLayout?.classList.contains('hv-battle-layout-below')
+                    ? 0 : Math.max(0, Math.ceil(playerBounds.bottom - gridBounds.top));
                 const value = `${alignedHeight}px`;
                 if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
             }
@@ -3146,12 +3152,12 @@
 
     function startGraphicsUI() {
         const previousControl = document.getElementById('hv-battle-controls');
-        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.178') return;
+        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.179') return;
         previousControl?.remove();
         document.querySelectorAll('.hv-hit-feedback-controls, .hv-battle-area-resize-handle').forEach(node => node.remove());
     const control = document.createElement('div');
     control.id = 'hv-battle-controls';
-    control.dataset.hvGraphicsUiVersion = '1.6.178';
+    control.dataset.hvGraphicsUiVersion = '1.6.179';
     const characterControl = document.createElement('div');
     characterControl.className = 'hv-graphics-avatar-choice';
     characterControl.hidden = true;
