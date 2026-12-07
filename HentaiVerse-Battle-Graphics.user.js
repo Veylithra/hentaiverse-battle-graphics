@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.164
+// @version      1.6.165
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1086,7 +1086,6 @@
             .hv-round-witch.hv-avatar-hit img{animation:none!important;translate:0 var(--hv-frame-offset-y,0px)!important}
             @keyframes hv-avatar-knockback{0%,100%{transform:translateX(-50%)}28%{transform:translateX(calc(-50% - 13px))}62%{transform:translateX(calc(-50% - 8px))}82%{transform:translateX(calc(-50% - 2px))}}
             .hv-round-witch{position:absolute;bottom:17px;left:50%;width:29px;height:36px;transform:translateX(-50%);z-index:1}
-            .hv-round-won .hv-round-witch::after{content:"✦ ✧";position:absolute;top:0;left:100%;width:28px;color:#ffda73;text-shadow:0 0 5px #ec8250}
             .hv-round-stage{width:100%;max-width:100%;min-height:176px;padding:8px 12px 12px;pointer-events:auto;background:#191d29;border-color:#3a4253;border-radius:8px;color:#ecedf4}
             .hv-round-stage .hv-round-label{min-height:18px;padding-right:0}
             .hv-round-stage .hv-round-board{max-width:280px;margin:0 auto;padding-top:130px}
