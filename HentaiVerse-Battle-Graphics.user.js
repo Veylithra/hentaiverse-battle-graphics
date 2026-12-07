@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.187
+// @version      1.6.188
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -3066,7 +3066,10 @@
             if (playerBounds && gridBounds.width) {
                 const alignedHeight = Math.max(0, Math.ceil(playerBounds.bottom - gridBounds.top));
                 const value = `${alignedHeight}px`;
-                if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
+                const currentAlignedHeight = Number.parseFloat(parent.style.getPropertyValue('--hv-grid-min-height')) || 0;
+                // Ignore a few pixels of per-round text/buff reflow so the battle area does not jitter.
+                if (!currentAlignedHeight || Math.abs(alignedHeight - currentAlignedHeight) >= 6)
+                    parent.style.setProperty('--hv-grid-min-height', value);
             }
             const cardCount = nativeCards.length;
             const columns = cardCount >= 8 ? 3 : cardCount >= 2 ? 2 : 1;
@@ -3251,12 +3254,12 @@
 
     function startGraphicsUI() {
         const previousControl = document.getElementById('hv-battle-controls');
-        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.187') return;
+        if (previousControl?.dataset.hvGraphicsUiVersion === '1.6.188') return;
         previousControl?.remove();
         document.querySelectorAll('.hv-hit-feedback-controls, .hv-battle-area-resize-handle').forEach(node => node.remove());
     const control = document.createElement('div');
     control.id = 'hv-battle-controls';
-    control.dataset.hvGraphicsUiVersion = '1.6.187';
+    control.dataset.hvGraphicsUiVersion = '1.6.188';
     const characterControl = document.createElement('div');
     characterControl.className = 'hv-graphics-avatar-choice';
     characterControl.hidden = true;
