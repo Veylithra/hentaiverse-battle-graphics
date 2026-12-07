@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.140
+// @version      1.6.141
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2229,13 +2229,14 @@
             const boundsByCard = new Map();
             const effectedCards = new Set();
             for (const [hitIndex, { card, amount, critical, lane, element, action }] of batch.entries()) {
+                // Damage audio follows the parsed combat log even when the target card is offscreen.
+                queueCombatHitSound(element, amount, action, hitIndex === batch.length - 1);
                 let bounds = boundsByCard.get(card);
                 if (!bounds) { bounds = card.getBoundingClientRect(); boundsByCard.set(card, bounds); }
                 if (!bounds.width || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight ||
                     bounds.right < 0 || bounds.left > innerWidth) continue;
                 if (!effectedCards.has(card)) { showImpactEffect(card, element, false, action); effectedCards.add(card); }
                 const effectLayer = getMonsterEffectLayer(card);
-                queueCombatHitSound(element, amount, action, hitIndex === batch.length - 1);
                 const marker = document.createElement('span');
                 marker.className = critical ? 'hv-battle-damage hv-battle-crit' : 'hv-battle-damage';
                 marker.dataset.target = card.dataset.monsterName || card.id;
