@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.159
+// @version      1.6.160
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -2723,9 +2723,15 @@
                 if (parent.style.getPropertyValue('--hv-grid-min-height') !== value) parent.style.setProperty('--hv-grid-min-height', value);
             }
             const gridWidth = parent.clientWidth || gridBounds.width;
-            const cardCount = parent.querySelectorAll('.btm1[id^="mkey_"]').length;
-            const columns = cardCount >= 8 ? 3 : Math.max(1, Math.min(3, Math.floor((gridWidth + 6) / 226)));
+            const cardCount = nativeCards.length;
+            const lockThreeColumns = cardCount >= 8;
+            const columns = lockThreeColumns ? 3 : Math.max(1, Math.min(3, Math.floor((gridWidth + 6) / 226)));
             parent.style.setProperty('--hv-monster-columns', String(columns));
+            const fixedGridColumns = lockThreeColumns ? 'repeat(3,minmax(0,1fr))' : '';
+            if (fixedGridColumns) {
+                if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
+                    parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
+            } else if (parent.style.getPropertyValue('grid-template-columns')) parent.style.removeProperty('grid-template-columns');
             syncJpxWidgetPin(parent);
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
