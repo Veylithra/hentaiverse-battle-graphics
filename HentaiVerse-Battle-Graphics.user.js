@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.216
+// @version      1.6.217
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -3377,30 +3377,45 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 (document.documentElement.clientWidth || window.innerWidth) || 0);
         };
         let viewportWidthSyncQueued = false;
-        function syncBattleViewportWidth() {
+        function syncBattleViewportWidth(forceMobile = false) {
             if (viewportWidthSyncQueued) return;
             viewportWidthSyncQueued = true;
             requestAnimationFrame(() => {
                 viewportWidthSyncQueued = false;
+                const mobile = document.documentElement.classList.contains('hv-mobile-battle-width');
+                // Keep the mobile page width fixed during combat; transient resize events can
+                // otherwise shrink the entire page. Mobile width is refreshed at startup or rotation.
+                if (mobile && !forceMobile) return;
                 const viewportWidth = getStableBattleViewportWidth();
                 if (viewportWidth <= 0) return;
                 const maxWidth = Math.min(3600, Math.max(240, viewportWidth));
-                // Mobile always fills its layout viewport; desktop may keep its manual width, clamped to the viewport.
-                const mobile = document.documentElement.classList.contains('hv-mobile-battle-width');
+                // Mobile fills its layout viewport at startup/rotation; desktop may keep its manual width.
                 const desiredWidth = mobile ? viewportWidth : (savedBattleSize?.width ?? Math.min(maxWidth, 1860));
                 const width = Math.max(240, Math.min(maxWidth, desiredWidth));
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 if (!current || Math.abs(width - current) >= 8) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
             });
         }
-        syncBattleViewportWidth();
+        syncBattleViewportWidth(true);
+        let mobileOrientationSyncTimer;
+        const syncMobileBattleOrientation = () => {
+            if (!document.documentElement.classList.contains('hv-mobile-battle-width')) return;
+            clearTimeout(mobileOrientationSyncTimer);
+            mobileOrientationSyncTimer = setTimeout(() => {
+                syncBattleViewportWidth(true);
+                lastBattleViewportWidth = getStableBattleViewportWidth();
+                schedule();
+            }, 150);
+        };
+        window.addEventListener('orientationchange', syncMobileBattleOrientation, { passive:true });
+        screen.orientation?.addEventListener?.('change', syncMobileBattleOrientation);
         let lastBattleViewportWidth = getStableBattleViewportWidth();
         const handleBattleViewportResize = () => {
             const width = getStableBattleViewportWidth();
             const widthChanged = width > 0 && Math.abs(width - lastBattleViewportWidth) >= 2;
             if (width > 0) lastBattleViewportWidth = width;
-            // Ignore visualViewport-only changes (toolbar, zoom, scroll). Re-measure only on layout viewport changes.
-            if (widthChanged) {
+            // Desktop can follow real window resizes. On mobile, only orientation changes may alter page width.
+            if (widthChanged && !document.documentElement.classList.contains('hv-mobile-battle-width')) {
                 syncBattleViewportWidth();
             }
             schedule();
