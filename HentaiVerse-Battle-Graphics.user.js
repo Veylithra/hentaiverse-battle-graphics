@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.225
+// @version      1.6.226
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1145,11 +1145,8 @@
             .hv-battle-settings>summary{list-style:none;cursor:pointer;user-select:none;border:1px solid #625d76;border-radius:5px;padding:4px 11px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif}
             .hv-battle-settings>summary::-webkit-details-marker{display:none}
             .hv-battle-settings[open]>summary{border-color:#bd8eff;color:#ead8ff}
-            .hv-battle-settings-panel{position:absolute;top:calc(100% + 5px);right:0;z-index:2147483001;display:grid;gap:8px;box-sizing:border-box;width:max-content;min-width:min(260px,calc(100vw - 20px));max-width:min(360px,calc(100vw - 20px));padding:10px;border:1px solid #625d76;border-radius:8px;background:#171827;color:#eee;box-shadow:0 6px 20px #0009}            .hv-battle-settings:not([open])>.hv-battle-settings-panel{display:none!important}
-            @media(max-width:760px),(pointer:coarse){
-                .hv-battle-settings{margin-left:0!important}
-                .hv-battle-settings-panel{position:fixed!important;top:max(8px,env(safe-area-inset-top))!important;right:max(8px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;width:max-content!important;max-width:calc(100vw - 16px)!important;max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important}
-            }
+            .hv-battle-settings-panel{position:absolute!important;top:0!important;right:auto!important;bottom:auto!important;left:calc(100% + 6px)!important;z-index:2147483001;display:grid;gap:8px;box-sizing:border-box;width:max-content;min-width:min(260px,calc(100vw - 20px));max-width:min(360px,calc(100vw - 20px));max-height:85vh;max-height:calc(100dvh - 16px);overflow:auto;padding:10px;border:1px solid #625d76;border-radius:8px;background:#171827;color:#eee;box-shadow:0 6px 20px #0009}
+            .hv-battle-settings:not([open])>.hv-battle-settings-panel{display:none!important}
 
             .hv-battle-settings-panel .hv-setting-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
             .hv-battle-settings-panel .hv-setting-toggle input{appearance:none;box-sizing:border-box;width:15px;height:15px;flex:0 0 15px;margin:0;border:2px solid #9991ad;border-radius:50%;background:#222332;cursor:pointer}
@@ -2759,6 +2756,14 @@
             const settingsPanel = document.createElement('div');
             settingsPanel.className = 'hv-battle-settings-panel';
             settings.append(settingsButton, settingsPanel);
+            const fitSettingsPanelToRightOfButton = () => {
+                if (!settings.open) return;
+                const rect = settingsButton.getBoundingClientRect();
+                const available = Math.max(120, Math.min(360, Math.floor(window.innerWidth - rect.right - 12)));
+                settingsPanel.style.minWidth = `${Math.min(260, available)}px`;
+                settingsPanel.style.maxWidth = `${available}px`;
+            };
+            settings.addEventListener('toggle', () => requestAnimationFrame(fitSettingsPanelToRightOfButton));
             const placementRow = document.createElement('label');
             placementRow.className = 'hv-hit-layout-select';
             const placementLabel = document.createElement('span');
