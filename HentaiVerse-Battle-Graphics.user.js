@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.239
+// @version      1.6.240
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1125,7 +1125,7 @@
                 .hv-compact-battle-layout.hv-placement-right > #battle_right{grid-column:2!important}
             }
             .hv-battle-grid{container-type:inline-size;--hv-monster-gap:6px;--hv-monster-columns:3;--hv-monster-fill-rows:1;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));grid-template-rows:auto repeat(var(--hv-monster-fill-rows),minmax(clamp(104px,16cqw,132px),1fr));gap:var(--hv-monster-gap);align-content:stretch;align-items:stretch;flex:1 1 auto;min-width:0;min-height:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
-            .hv-compact-battle-layout.hv-placement-right #battle_right>.hv-battle-grid{box-sizing:border-box!important;flex:1 1 0%!important;height:100%!important;min-height:0!important;align-self:stretch!important}
+            .hv-compact-battle-layout.hv-placement-right #battle_right>.hv-battle-grid{box-sizing:border-box!important;flex:1 1 0%!important;min-height:0!important;align-self:stretch!important}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
             .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:100%!important;min-height:clamp(104px,16cqw,132px)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
