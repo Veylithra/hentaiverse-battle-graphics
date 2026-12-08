@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.209
+// @version      1.6.210
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -3158,7 +3158,7 @@
             // swap detaches the old layout parent, removing overflow-anchor suppression here
             // lets mobile browsers scroll-anchor the page to a different vertical position.
             const transitionGrace = Boolean(enabled && !cardsSupported && lastSupportedBattleAt > 0 &&
-                performance.now() - lastSupportedBattleAt < 15000);
+                performance.now() - lastSupportedBattleAt < 300000);
             const supported = cardsSupported || transitionGrace;
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             document.documentElement.classList.toggle('hv-simple-battle', enabled && supported);
@@ -3170,7 +3170,7 @@
                 : undefined;
             if (layout !== compactBattleLayout) {
                 const keepRoundLayoutLock = Boolean(enabled && lastSupportedBattleAt > 0 &&
-                    performance.now() - lastSupportedBattleAt < 15000 && lockedBattleLayoutHeight > 0);
+                    performance.now() - lastSupportedBattleAt < 300000 && lockedBattleLayoutHeight > 0);
                 compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-battle-layout-below');
                 compactBattleLayout = layout;
@@ -3188,7 +3188,7 @@
             syncCompactBattleLayout();
             if (transitionGrace) {
                 if (battleTransitionGraceTimer === undefined) {
-                    const remaining = Math.max(0, 15000 - (performance.now() - lastSupportedBattleAt));
+                    const remaining = Math.max(0, 300000 - (performance.now() - lastSupportedBattleAt));
                     battleTransitionGraceTimer = setTimeout(() => {
                         battleTransitionGraceTimer = undefined;
                         schedule();
@@ -3380,20 +3380,27 @@
             queued = true;
             requestAnimationFrame(() => { queued = false; refresh(); });
         }
+        const getStableBattleViewportWidth = () => {
+            const mobile = document.documentElement.classList.contains('hv-mobile-battle-width');
+            // visualViewport also changes for browser chrome, zoom, and page movement on phones.
+            // Use the layout viewport so combat mutations cannot feed back into our page width.
+            return Math.floor(mobile ? (window.innerWidth || document.documentElement.clientWidth) :
+                (document.documentElement.clientWidth || window.innerWidth) || 0);
+        };
         let viewportWidthSyncQueued = false;
         function syncBattleViewportWidth() {
             if (viewportWidthSyncQueued) return;
             viewportWidthSyncQueued = true;
             requestAnimationFrame(() => {
                 viewportWidthSyncQueued = false;
-                const viewportWidth = Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
+                const viewportWidth = getStableBattleViewportWidth();
                 if (viewportWidth <= 0) return;
-                // Preserve a manually resized battle area; otherwise use the standard responsive width.
                 const maxWidth = Math.min(3600, Math.max(240, viewportWidth));
-                const desiredWidth = savedBattleSize?.width ?? Math.min(maxWidth, 1860);
-                const width = Math.max(240, Math.min(3600, desiredWidth));
+                // Mobile always fills its layout viewport; desktop may keep its manual width, clamped to the viewport.
+                const mobile = document.documentElement.classList.contains('hv-mobile-battle-width');
+                const desiredWidth = mobile ? viewportWidth : (savedBattleSize?.width ?? Math.min(maxWidth, 1860));
+                const width = Math.max(240, Math.min(maxWidth, desiredWidth));
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
-                // Respect the saved overall battle area size when possible; clamp only to the current viewport.
                 if (!current || Math.abs(width - current) >= 8) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
                 if (savedBattleSize?.version === 2 && savedBattleSize.height)
                     document.documentElement.style.setProperty('--hv-battle-layout-height', `${savedBattleSize.height}px`);
@@ -3405,13 +3412,12 @@
             lockedBattleLayoutHeight = 0;
             compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
         };
-        let lastBattleViewportWidth = Math.floor(window.visualViewport?.width || window.innerWidth || 0);
+        let lastBattleViewportWidth = getStableBattleViewportWidth();
         const handleBattleViewportResize = () => {
-            const width = Math.floor(window.visualViewport?.width || window.innerWidth || 0);
+            const width = getStableBattleViewportWidth();
             const widthChanged = width > 0 && Math.abs(width - lastBattleViewportWidth) >= 2;
             if (width > 0) lastBattleViewportWidth = width;
-            // Mobile browser chrome changes the visual viewport height while scrolling.
-            // Keep the battle height lock for that; only remeasure after a real width change.
+            // Ignore visualViewport-only changes (toolbar, zoom, scroll). Re-measure only on layout viewport changes.
             if (widthChanged) {
                 resetLockedBattleLayoutHeight();
                 syncBattleViewportWidth();
@@ -3419,7 +3425,6 @@
             schedule();
         };
         window.addEventListener('resize', handleBattleViewportResize, { passive:true });
-        window.visualViewport?.addEventListener('resize', handleBattleViewportResize, { passive:true });
         window.addEventListener('jpx_ctrlWidget_update', () => { requestAnimationFrame(() => { syncAvatar(); schedule(); }); });
 
         button.addEventListener('click', () => {
