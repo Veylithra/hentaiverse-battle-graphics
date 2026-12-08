@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.240
+// @version      1.6.241
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1447,7 +1447,9 @@
         document.head.append(style);
 
         let battleAreaResizeHandle;
-        function syncBattlePanelHeight() {
+        let lockedBattlePanelRight;
+        let lockedBattlePanelLayout;
+        function syncBattlePanelHeight(force = false) {
             const right = document.getElementById('battle_right');
             const left = document.getElementById('battle_left');
             if (!right) return;
@@ -1456,17 +1458,21 @@
             if (!compactBattleLayout?.isConnected || !left || stacked) {
                 right.style.removeProperty('height');
                 right.style.removeProperty('min-height');
+                lockedBattlePanelRight = lockedBattlePanelLayout = undefined;
                 return;
             }
-            // Sample once during the existing layout refresh; no observer or polling loop.
+            // Freeze the paired height through combat DOM updates. Re-sample only when
+            // entering/changing layout or on an actual viewport-width change.
+            if (!force && right === lockedBattlePanelRight && compactBattleLayout === lockedBattlePanelLayout) return;
             const targetHeight = left.offsetHeight || Math.ceil(left.getBoundingClientRect().height);
+            if (targetHeight <= 0) return;
             const height = `${targetHeight}px`;
-            if (targetHeight > 0 && right.style.getPropertyValue('height') !== height)
-                right.style.setProperty('height', height, 'important');
-            if (targetHeight > 0 && right.style.getPropertyValue('min-height') !== height)
-                right.style.setProperty('min-height', height, 'important');
+            right.style.setProperty('height', height, 'important');
+            right.style.setProperty('min-height', height, 'important');
+            lockedBattlePanelRight = right;
+            lockedBattlePanelLayout = compactBattleLayout;
         }
-        function syncCompactBattleLayout() {
+        function syncCompactBattleLayout(forcePanelHeight = false) {
             if (!compactBattleLayout) {
                 battleAreaResizeHandle?.remove();
                 syncBattlePanelHeight();
@@ -1513,7 +1519,7 @@
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
             compactBattleLayout.classList.toggle('hv-placement-right', battlePlacement === 'right');
             compactBattleLayout.classList.toggle('hv-placement-below', battlePlacement === 'below');
-            syncBattlePanelHeight();
+            syncBattlePanelHeight(forcePanelHeight);
         }
 
         function updateButton(active) {
@@ -2738,7 +2744,7 @@
             placementSelect.addEventListener('change', () => {
                 battlePlacement = ['auto','right','below'].includes(placementSelect.value) ? placementSelect.value : 'auto';
                 try { writeStoredValue(battlePlacementPreference, battlePlacement); } catch {}
-                syncCompactBattleLayout();
+                syncCompactBattleLayout(true);
             });
             placementRow.append(placementLabel, placementSelect);
             settingsPanel.append(placementRow);
@@ -2776,7 +2782,7 @@
                 } catch {}
                 document.documentElement.style.removeProperty('--hv-page-width');
                 syncBattleViewportWidth();
-                syncCompactBattleLayout();
+                syncCompactBattleLayout(true);
                 schedule();
             });
             hitControls.append(restoreViewButton);
@@ -3180,12 +3186,13 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             const layout = enabled && supported
                 ? samePanelParent ? battle.parentElement : compactBattleLayout?.isConnected ? compactBattleLayout : undefined
                 : undefined;
-            if (layout !== compactBattleLayout) {
+            const layoutChanged = layout !== compactBattleLayout;
+            if (layoutChanged) {
                 compactBattleLayout?.classList.remove('hv-compact-battle-layout');
                 compactBattleLayout = layout;
                 if (layout) layout.classList.add('hv-compact-battle-layout');
             }
-            syncCompactBattleLayout();
+            syncCompactBattleLayout(layoutChanged);
             syncEncounterClockIntoMonster(document.getElementById('battle_right'));
             if (transitionGrace) {
                 if (battleTransitionGraceTimer === undefined) {
@@ -3395,8 +3402,12 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             const width = getStableBattleViewportWidth();
             const widthChanged = width > 0 && Math.abs(width - lastBattleViewportWidth) >= 2;
             if (width > 0) lastBattleViewportWidth = width;
-            // Desktop follows real window resizes; mobile uses its percentage-based CSS width.
-            if (widthChanged && !document.documentElement.classList.contains('hv-mobile-battle-width')) syncBattleViewportWidth();
+            // A changed layout width can alter the paired panels; height-only mobile toolbar
+            // changes and combat mutations must not resample the locked battle height.
+            if (widthChanged) {
+                if (!document.documentElement.classList.contains('hv-mobile-battle-width')) syncBattleViewportWidth();
+                requestAnimationFrame(() => syncBattlePanelHeight(true));
+            }
             schedule();
         };
         window.addEventListener('resize', handleBattleViewportResize, { passive:true });
