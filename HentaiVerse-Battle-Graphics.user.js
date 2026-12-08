@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.214
+// @version      1.6.215
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -480,10 +480,11 @@
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
         try { hitShakeEnabled = readStoredValue(hitShakePreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
-        let hitControls, encounterClockSource, encounterStatusReserve = 0, encounterStatusRow;
-        let stagedLogSource;
+        let hitControls, encounterClockSource, encounterClockClone, encounterClockTimer;
+        let stagedLogSource, completionDockNode, completionHome, completionNextSibling;
         const hiddenNativeLogShells = new Set();
         const hiddenCompletionShells = new Set();
+        const hiddenEncounterClockNodes = new Set();
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
         const savedArtVersion = readRealmPreference(artVersionPreference);
@@ -1071,7 +1072,11 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:var(--hv-encounter-top-gap,0px) 5px 0!important}
+            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 5px!important}
+            .hv-completion-after-battle{grid-column:1/-1!important;grid-row:auto!important;position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:6px 0 0!important;align-self:start!important}
+            .hv-completion-dock-empty{display:none!important}
+            .hv-hit-feedback-controls{position:relative!important}
+            .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#ffd8a8;font-weight:700;text-shadow:0 1px 3px #000}
             body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-inline:auto!important}
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
@@ -1084,8 +1089,6 @@
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
             .hv-compact-battle-layout > #battle_right{grid-column:2}
-            .hv-compact-battle-layout.hv-encounter-has-row > .hv-encounter-status-row{position:relative!important;inset:auto!important;grid-column:1/-1!important;grid-row:1!important;justify-self:center!important}
-            .hv-compact-battle-layout.hv-encounter-has-row > #battle_left,.hv-compact-battle-layout.hv-encounter-has-row > #battle_right{grid-row:2!important}
             @media(max-width:760px){
                 .hv-compact-battle-layout{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important}
                 .hv-compact-battle-layout > #battle_left{grid-column:1!important}
@@ -1146,7 +1149,7 @@
             .hv-avatar-scale-buttons button{border:1px solid #625d76;border-radius:4px;padding:3px 7px;background:#242638;color:#eee;font:inherit;cursor:pointer}
             .hv-avatar-scale-buttons button[aria-pressed="true"]{border-color:#bd8eff;background:#553873;color:#fff}
             .hv-view-reset-button{border:1px solid #625d76;border-radius:5px;padding:4px 9px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
-            #pane_completion.hv-completion-empty,.hv-native-log-shell-hidden,.hv-empty-completion-shell-hidden{display:none!important}
+            #pane_completion.hv-completion-empty,.hv-completion-dock-empty,.hv-native-log-shell-hidden,.hv-empty-completion-shell-hidden,.hv-encounter-clock-source-hidden{display:none!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
             .hv-hit-feedback-controls .hv-sound-toggle{padding-right:10px;border-right:1px solid #48445d;color:#ffe4a8;font-weight:700}
             .hv-hit-feedback-controls input{accent-color:#bd8eff;margin:0}
@@ -1622,13 +1625,18 @@
             }
         }
 
-        function setCompletionScaffoldHidden(pane, hidden) {
+        function setCompletionScaffoldHidden(branch, hidden) {
             if (!hidden) {
                 for (const shell of hiddenCompletionShells) shell.classList.remove('hv-empty-completion-shell-hidden');
                 hiddenCompletionShells.clear();
                 return;
             }
-            let branch = pane;
+            if (!branch) return;
+            if (branch instanceof Element && ![...branch.children].some(child =>
+                getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length)) {
+                branch.classList.add('hv-empty-completion-shell-hidden');
+                hiddenCompletionShells.add(branch);
+            }
             for (let depth = 0; depth < 6; depth++) {
                 const shell = branch.parentElement;
                 if (!shell || shell === document.body || shell.matches('#mainpane,#battle_main,#battle_left,#battle_right')) break;
@@ -1641,20 +1649,55 @@
             }
         }
 
+        function findCompletionDockNode(pane) {
+            let branch = pane;
+            for (let depth = 0; depth < 6; depth++) {
+                const shell = branch.parentElement;
+                if (!shell || shell === document.body || shell.matches('#mainpane,#battle_main,#battle_left,#battle_right')) break;
+                const visibleSiblings = [...shell.children].filter(child => child !== branch &&
+                    getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length);
+                if (visibleSiblings.length) break;
+                branch = shell;
+            }
+            return branch;
+        }
+
+        function restoreCompletionDock() {
+            const dock = completionDockNode;
+            if (dock?.isConnected && completionHome?.isConnected) {
+                if (completionNextSibling?.parentElement === completionHome) completionHome.insertBefore(dock, completionNextSibling);
+                else completionHome.append(dock);
+            }
+            dock?.classList.remove('hv-completion-after-battle', 'hv-completion-dock-empty');
+            document.getElementById('pane_completion')?.classList.remove('hv-completion-empty');
+            completionDockNode = completionHome = completionNextSibling = undefined;
+            setCompletionScaffoldHidden(null, false);
+        }
+
         function syncCompletionPanel() {
             const pane = document.getElementById('pane_completion');
-            if (!pane) {
-                setCompletionScaffoldHidden(null, false);
-                return;
-            }
+            if (!pane) return;
             const hasContent = Boolean(pane.textContent.trim() || pane.querySelector('img[src],table tr,button,input,video'));
-            pane.classList.toggle('hv-completion-empty', !hasContent);
-            if (!hasContent) {
-                setCompletionScaffoldHidden(pane, true);
-                return;
+            const dock = completionDockNode?.isConnected ? completionDockNode : findCompletionDockNode(pane);
+            if (completionDockNode && completionDockNode !== dock) restoreCompletionDock();
+            if (!completionDockNode) {
+                completionDockNode = dock;
+                completionHome = dock.parentElement;
+                completionNextSibling = dock.nextSibling;
             }
-            pane.classList.remove('hv-completion-user-open', 'hv-completion-collapsed');
-            setCompletionScaffoldHidden(pane, false);
+            const host = compactBattleLayout?.isConnected ? compactBattleLayout : document.getElementById('mainpane');
+            const directBattlePanels = host ? [...host.children].filter(child => child.matches('#battle_left,#battle_right')) : [];
+            const followsBattlePanels = directBattlePanels.every(panel =>
+                Boolean(panel.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING));
+            if (host && (dock.parentElement !== host || !followsBattlePanels)) {
+                const oldParent = dock.parentElement;
+                host.append(dock);
+                if (oldParent && oldParent !== host) setCompletionScaffoldHidden(oldParent, true);
+            }
+            dock.classList.add('hv-completion-after-battle');
+            dock.classList.toggle('hv-completion-dock-empty', !hasContent);
+            pane.classList.toggle('hv-completion-empty', !hasContent);
+            if (hasContent) pane.classList.remove('hv-completion-user-open', 'hv-completion-collapsed');
         }
 
         function restorePlayerHud() {
@@ -2622,9 +2665,10 @@
                 if (!pattern.test(value)) continue;
                 const element = node.parentElement;
                 if (!element || element.childElementCount || element.closest('.hv-hit-feedback-controls')) continue;
+                const hiddenSource = Boolean(element.closest('.hv-encounter-clock-source-hidden'));
                 const rect = element.getBoundingClientRect();
-                if (!rect.width || rect.top < -2 || rect.top > 120 || rect.bottom > 140) continue;
-                const distance = Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2);
+                if (!hiddenSource && (!rect.width || rect.top < -2 || rect.top > 120 || rect.bottom > 140)) continue;
+                const distance = hiddenSource ? -1 : Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2);
                 if (distance > Math.max(90, window.innerWidth * .18) || distance >= best) continue;
                 chosen = element; best = distance;
             }
@@ -2632,45 +2676,52 @@
             return chosen;
         }
 
-        function syncBattleBelowEncounterStatus(layout) {
-            if (!layout) return;
+        function syncEncounterClockIntoMonster(parent) {
+            if (!parent || !hitControls) return;
             const clock = findEncounterClock();
-            let statusRow;
-            if (clock && layout.contains(clock)) {
-                statusRow = clock;
-                while (statusRow.parentElement && statusRow.parentElement !== layout) statusRow = statusRow.parentElement;
-                if (statusRow.matches('#battle_left,#battle_right')) statusRow = undefined;
+            if (!encounterClockClone) {
+                encounterClockClone = document.createElement('span');
+                encounterClockClone.className = 'hv-hit-feedback-time';
+                encounterClockClone.setAttribute('aria-live', 'off');
+                hitControls.append(encounterClockClone);
             }
-            if (encounterStatusRow !== statusRow) {
-                encounterStatusRow?.classList.remove('hv-encounter-status-row');
-                encounterStatusRow = statusRow;
-                encounterStatusRow?.classList.add('hv-encounter-status-row');
+            const text = clock?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+            const valid = /^(?:ready(?:\s*\[\d{1,3}\])?|\d{1,2}:\d{2}\s*\[\d{1,3}\])$/i.test(text);
+            encounterClockClone.textContent = valid ? text : '';
+            encounterClockClone.hidden = !valid;
+            if (!clock) return;
+            let branch = clock;
+            for (let depth = 0; depth < 6; depth++) {
+                const shell = branch.parentElement;
+                if (!shell || shell === document.body || shell.matches('#mainpane,#battle_main,#battle_left,#battle_right') || shell.contains(hitControls)) break;
+                const visibleSiblings = [...shell.children].filter(child => child !== branch &&
+                    getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length);
+                if (visibleSiblings.length) break;
+                shell.classList.add('hv-encounter-clock-source-hidden');
+                hiddenEncounterClockNodes.add(shell);
+                branch = shell;
             }
-            layout.classList.toggle('hv-encounter-has-row', Boolean(statusRow));
-            if (statusRow) {
-                layout.style.removeProperty('--hv-encounter-top-gap');
-                return;
+            if (branch === clock && !clock.classList.contains('hv-encounter-clock-source-hidden')) {
+                clock.classList.add('hv-encounter-clock-source-hidden');
+                hiddenEncounterClockNodes.add(clock);
             }
-            if (clock) {
-                const rect = clock.getBoundingClientRect();
-                encounterStatusReserve = Math.max(encounterStatusReserve,
-                    Math.ceil(rect.bottom + (window.scrollY || 0) + 8));
-            }
-            if (!encounterStatusReserve) return;
-            const layoutTop = layout.getBoundingClientRect().top + (window.scrollY || 0);
-            const needed = Math.max(0, Math.ceil(encounterStatusReserve - layoutTop));
-            const current = Number.parseFloat(layout.style.getPropertyValue('--hv-encounter-top-gap')) || 0;
-            if (needed > current + 1) layout.style.setProperty('--hv-encounter-top-gap', `${needed}px`);
         }
 
         function clearHitFeedbackControls() {
+            if (encounterClockTimer !== undefined) clearInterval(encounterClockTimer);
+            encounterClockTimer = undefined;
             hitControls?.remove();
-            hitControls = undefined;
+            hitControls = encounterClockClone = undefined;
+            for (const node of hiddenEncounterClockNodes) node.classList.remove('hv-encounter-clock-source-hidden');
+            hiddenEncounterClockNodes.clear();
+            encounterClockSource = undefined;
         }
 
         function ensureHitFeedbackControls(parent) {
             if (hitControls) {
                 if (hitControls.parentElement !== parent) parent.prepend(hitControls);
+                syncEncounterClockIntoMonster(parent);
+                syncCompletionPanel();
                 return;
             }
             hitControls = document.createElement('div');
@@ -2784,6 +2835,8 @@
             syncCompletionPanel();
             hitControls.append(settings);
             parent.prepend(hitControls);
+            syncEncounterClockIntoMonster(parent);
+            if (encounterClockTimer === undefined) encounterClockTimer = setInterval(() => syncEncounterClockIntoMonster(document.getElementById('battle_right')), 500);
         }
 
         function removeDamageMarker(marker) {
@@ -2913,9 +2966,22 @@
                 .map(node => node.textContent).join('').trim();
         }
 
-        function randomMonsterPortrait(identity, monsterName = '') {
-            const rareArtwork = eliteMonsterPortraitKey(monsterName);
-            if (rareArtwork) return rareArtwork;
+        const systemMonsterPortraits = new Map([
+            [16,'rare-manbearpig'],[17,'rare-white-bunneh'],[18,'rare-mithra'],[19,'rare-dalek'],
+            [20,'elite-konata'],[21,'elite-mikuru'],[22,'elite-ryoko'],[23,'elite-yuki'],[24,'elite-real-life'],
+            [27,'elite-skuld'],[28,'elite-urd'],[29,'elite-verdandi'],[30,'elite-yggdrasil'],[31,'elite-invisible-pink-unicorn'],[32,'elite-flying-spaghetti-monster'],
+            [8223,'elite-rhaegal'],[8224,'elite-viserion'],[8225,'elite-drogon'],
+            [262405,'elite-recycled-boss-rush'],[262406,'elite-bottomless-dungeon'],[262407,'elite-new-game-plus'],[262408,'elite-achievement-grind'],[262409,'elite-time-trial-mode'],[262410,'elite-hardcore-mode'],
+            [154404,'elite-fluttershy'],[261394,'elite-gummy'],[261395,'elite-rainbow-dash'],[261396,'elite-twilight-sparkle'],[261397,'elite-rarity'],[261398,'elite-applejack'],[261399,'elite-pinkie-pie'],[261400,'elite-angel-bunny'],[261793,'elite-spike'],
+        ]);
+
+        function systemMonsterPortraitKey(mid) {
+            const id = Number(String(mid ?? '').replace(/,/g, ''));
+            return Number.isSafeInteger(id) ? systemMonsterPortraits.get(id) : undefined;
+        }
+
+        function randomMonsterPortrait(identity, systemPortrait = '') {
+            if (systemPortrait) return systemPortrait;
             if (monsterPortraits.has(identity)) return monsterPortraits.get(identity);
             if (!unusedPortraits.length) unusedPortraits.push(...Object.keys(activePortraitArt()));
             const pick = Math.floor(Math.random() * unusedPortraits.length);
@@ -2933,43 +2999,6 @@
             return name?.normalize('NFKC').replace(/[‘’]/g, "'").trim().replace(/\s+/g, ' ').toLowerCase();
         }
 
-        function eliteMonsterPortraitKey(name) {
-            const normalized = normalizeMonster(name) ?? '';
-            if (/\bmanbearpig\b|\bman\s+bear\s+pig\b/.test(normalized)) return 'rare-manbearpig';
-            if (/\bwhite\s+bunneh\b|\bwhite\s+bunny\b/.test(normalized)) return 'rare-white-bunneh';
-            if (/\bmithra\b/.test(normalized)) return 'rare-mithra';
-            if (/\bdalek\b/.test(normalized)) return 'rare-dalek';
-            if (/\bkonata\b/.test(normalized)) return 'elite-konata';
-            if (/\b(?:mikuru\s+asahina|asahina\s+mikuru)\b/.test(normalized)) return 'elite-mikuru';
-            if (/\b(?:ryo?u?ko\s+asakura|asakura\s+ryo?u?ko)\b/.test(normalized)) return 'elite-ryoko';
-            if (/\b(?:yuki\s+nagato|nagato\s+yuki)\b/.test(normalized)) return 'elite-yuki';
-            if (/\b(?:verdandi|belldandy|verthandi)\b/.test(normalized)) return 'elite-verdandi';
-            if (/\bur[d]\b/.test(normalized)) return 'elite-urd';
-            if (/\bskuld\b/.test(normalized)) return 'elite-skuld';
-            if (/\byggdrasil\b/.test(normalized)) return 'elite-yggdrasil';
-            if (/\breal\s+life\b/.test(normalized)) return 'elite-real-life';
-            if (/\b(?:invisible\s+pink\s+unicorn|ipu)\b/.test(normalized)) return 'elite-invisible-pink-unicorn';
-            if (/\brhaegal\b/.test(normalized)) return 'elite-rhaegal';
-            if (/\bviserion\b/.test(normalized)) return 'elite-viserion';
-            if (/\bdrogon\b/.test(normalized)) return 'elite-drogon';
-            if (/\b(?:flying\s+spaghetti\s+monster|fsm|fms)\b/.test(normalized)) return 'elite-flying-spaghetti-monster';
-            if (/\brecycled\s+boss\s+rush\b/.test(normalized)) return 'elite-recycled-boss-rush';
-            if (/\bbottomless\s+dungeon\b/.test(normalized)) return 'elite-bottomless-dungeon';
-            if (/\bnew\s+game\s*\+?/.test(normalized)) return 'elite-new-game-plus';
-            if (/\bachievement\s+grind\b/.test(normalized)) return 'elite-achievement-grind';
-            if (/\btime\s+trial(?:\s+mode)?\b/.test(normalized)) return 'elite-time-trial-mode';
-            if (/\bhardcore(?:\s+mode)?\b/.test(normalized)) return 'elite-hardcore-mode';
-            if (/\bfluttershy\b/.test(normalized)) return 'elite-fluttershy';
-            if (/\bgummy\b/.test(normalized)) return 'elite-gummy';
-            if (/\brainbow\s+dash\b/.test(normalized)) return 'elite-rainbow-dash';
-            if (/\btwilight\s+sparkle\b/.test(normalized)) return 'elite-twilight-sparkle';
-            if (/\brarity\b/.test(normalized)) return 'elite-rarity';
-            if (/\bapplejack\b/.test(normalized)) return 'elite-applejack';
-            if (/\bpinkie\s+pie\b/.test(normalized)) return 'elite-pinkie-pie';
-            if (/\bangel\s+bunny\b/.test(normalized)) return 'elite-angel-bunny';
-            if (/\bspike\b/.test(normalized)) return 'elite-spike';
-            return undefined;
-        }
 
         function getDamageTargets(battle) {
             const slots = new Map();
@@ -3145,15 +3174,13 @@
                 ? samePanelParent ? battle.parentElement : compactBattleLayout?.isConnected ? compactBattleLayout : undefined
                 : undefined;
             if (layout !== compactBattleLayout) {
-                compactBattleLayout?.style.removeProperty('--hv-encounter-top-gap');
-                compactBattleLayout?.classList.remove('hv-compact-battle-layout', 'hv-encounter-has-row');
-                encounterStatusRow?.classList.remove('hv-encounter-status-row');
-                encounterStatusRow = undefined;
+                compactBattleLayout?.classList.remove('hv-compact-battle-layout');
                 compactBattleLayout = layout;
                 if (layout) layout.classList.add('hv-compact-battle-layout');
             }
             syncCompactBattleLayout();
-            syncBattleBelowEncounterStatus(compactBattleLayout);
+            syncEncounterClockIntoMonster(document.getElementById('battle_right'));
+            syncCompletionPanel();
             if (transitionGrace) {
                 if (battleTransitionGraceTimer === undefined) {
                     const remaining = Math.max(0, 300000 - (performance.now() - lastSupportedBattleAt));
@@ -3176,6 +3203,7 @@
             if (!enabled || !supported) {
                 if (grid) clearGrid();
                 clearHitFeedbackControls();
+                if (!enabled) restoreCompletionDock();
                 restorePlayerHud();
                 document.documentElement.classList.remove('hv-simple-battle');
                 if (!enabled) {
@@ -3237,8 +3265,8 @@
                     .map(row => ({ row, line: row.textContent.trim().replace(/\s+/g, ' ') }));
             const spawned = new Map();
             for (const { line } of rows) {
-                const match = /^Spawned Monster ([A-Z]): MID=\d+ \((.+?)\) LV=\d+ HP=[\d,]+$/i.exec(line);
-                if (match && !spawned.has(match[1])) spawned.set(match[1], match[2]);
+                const match = /^Spawned Monster ([A-Z]):\s*MID=([\d,]+)\s*\((.+?)\)\s+LV=/i.exec(line);
+                if (match && !spawned.has(match[1])) spawned.set(match[1], { mid:match[2], name:match[3] });
             }
             nativeCards.forEach((card, index) => {
                 card.classList.add('hv-battle-card');
@@ -3253,11 +3281,12 @@
                 const slot = monsterSlot(card);
                 const face = cards.get(card) ?? buildFace(card, slot >= 0 && slot < 26 ? slot : index);
                 const letter = String.fromCharCode(65 + slot);
-                const name = damageRoster.get(letter) ?? spawned.get(letter) ??
+                const spawn = spawned.get(letter);
+                const name = damageRoster.get(letter) ?? spawn?.name ??
                     (nativeMonsterName(card) || `${labels.monster} ${slot + 1}`);
                 const identity = `${letter}:${normalizeMonster(name)}`;
-                const artwork = randomMonsterPortrait(identity, name);
-                const artKey = eliteMonsterPortraitKey(name) ?? '';
+                const artKey = systemMonsterPortraitKey(spawn?.mid) ?? '';
+                const artwork = randomMonsterPortrait(identity, artKey);
                 const rarity = artKey.startsWith('rare-') ? 'rare' : artKey.startsWith('elite-') ? 'elite' : '';
                 card.dataset.monsterName = name;
                 card.dataset.monsterRarity = rarity || 'normal';
