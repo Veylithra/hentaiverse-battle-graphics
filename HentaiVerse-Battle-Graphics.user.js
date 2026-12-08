@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.210
+// @version      1.6.212
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -144,7 +144,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'모브', versionJRPG:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', hitShake:'타격 흔들림', pinJpx:'JPX 우측하단 고정', battleLayout:'전투 배치', layoutRight:'오른쪽', layoutBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -154,7 +154,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', hitShake:'Hit shake', pinJpx:'Pin JPX bottom-right', battleLayout:'Battle layout', layoutRight:'Right', layoutBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -446,12 +446,13 @@
         const preference = 'hv-korean-battle-graphics';
         const hitSoundPreference = 'hv-combat-hit-sound';
         const hitEffectPreference = 'hv-combat-hit-effect';
+        const hitShakePreference = 'hv-combat-hit-shake-v1';
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
         const battleLayoutPreference = 'hv-battle-layout-mode-v1';
         const battleLayoutDefaultMigration = 'hv-battle-layout-default-right-v1';
         const battleResizePreference = 'hv-battle-window-size-v1';
         const legacySettingsKeys = new Set([
-            preference, hitSoundPreference, hitEffectPreference, jpxPinPreference, battleLayoutPreference, battleResizePreference, scenePreference,
+            preference, hitSoundPreference, hitEffectPreference, hitShakePreference, jpxPinPreference, battleLayoutPreference, battleResizePreference, scenePreference,
             avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
@@ -465,6 +466,7 @@
         migrateLegacySettings(legacySettingsKeys);
         let hitSoundEnabled = true;
         let hitEffectEnabled = true;
+        let hitShakeEnabled = true;
         let jpxPinEnabled = true;
         let battleLayoutMode = 'right';
         let savedBattleSize;
@@ -480,6 +482,7 @@
         } catch {}
         try { hitSoundEnabled = readStoredValue(hitSoundPreference) !== 'off'; } catch {}
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
+        try { hitShakeEnabled = readStoredValue(hitShakePreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
         try {
             if (readStoredValue(battleLayoutDefaultMigration) !== 'done') {
@@ -960,12 +963,15 @@
             compactAnimationMode = 'hit';
             const token = compactAnimationToken;
             setCompactFrame(frames[6] ? 6 : 1);
-            witchContainer.classList.remove('hv-avatar-hit');
-            void witchContainer.offsetWidth;
-            witchContainer.classList.add('hv-avatar-hit');
+            if (hitShakeEnabled) witchContainer.animate([
+                { transform:'translateX(-50%) rotate(0deg)' },
+                { transform:'translateX(calc(-50% - 15px)) rotate(-8deg)', offset:.22 },
+                { transform:'translateX(calc(-50% - 8px)) rotate(5deg)', offset:.52 },
+                { transform:'translateX(calc(-50% - 2px)) rotate(-2deg)', offset:.78 },
+                { transform:'translateX(-50%) rotate(0deg)' },
+            ], { duration:280, easing:'ease-out' });
             const timer = setTimeout(() => {
                 if (token !== compactAnimationToken || !witch?.isConnected) return;
-                witchContainer.classList.remove('hv-avatar-hit');
                 startCompactIdle();
             }, 300);
             compactAnimationTimer = timer;
@@ -1215,9 +1221,9 @@
             @keyframes hv-element-sigil{0%,100%{opacity:0;scale:.48}16%{opacity:1;scale:1.1}48%{opacity:.94;scale:1}82%{opacity:.38;scale:1.13}}
             @keyframes hv-physical-ring{0%{opacity:0;transform:scale(.2,.18)}20%{opacity:1;transform:scale(.72,.68)}52%{opacity:.95;transform:scale(1.02,.96)}100%{opacity:0;transform:scale(1.22,1.1)}}
             @keyframes hv-physical-flash{0%{opacity:0;scale:.35}16%{opacity:1;scale:1.12}62%{opacity:.65;scale:1.3}100%{opacity:0;scale:1.48}}
-            .hv-battle-card.hv-impact-shake{animation:hv-monster-impact 210ms ease-out}
+            
             @keyframes hv-hit-pop{0%{opacity:0;scale:.58}22%{opacity:.96;scale:1.08}100%{opacity:0;scale:1.22}}
-            @keyframes hv-monster-impact{0%,100%{translate:0 0}28%{translate:3px 0}56%{translate:-3px 0}78%{translate:1px 0}}
+            
             .hv-battle-damage{--hv-hit-ink:#ffe79c;--hv-hit-edge:#743115;--hv-hit-glow:#de692e;position:absolute;isolation:isolate;font:900 clamp(30px,4.3vw,61px)/1 Impact,"Arial Black","Malgun Gothic",sans-serif;letter-spacing:.015em;color:var(--hv-hit-ink);white-space:nowrap;-webkit-text-stroke:1.7px var(--hv-hit-edge);paint-order:stroke fill;text-shadow:2px 4px #271728,-2px 2px #271728,0 0 13px var(--hv-hit-glow);pointer-events:none;opacity:0;animation:hv-battle-drop 820ms both}
             .hv-battle-damage[data-element="fire"]{--hv-hit-ink:#ffb47e;--hv-hit-edge:#842727;--hv-hit-glow:#ff553b}
             .hv-battle-damage[data-element="cold"]{--hv-hit-ink:#c4f3ff;--hv-hit-edge:#234d90;--hv-hit-glow:#5fc3ff}
@@ -1244,9 +1250,9 @@
             .hv-round-tile.hv-round-past{background:#ad80ac;color:#23172b}
             .hv-round-tile.hv-round-current{background:#ffdd85;box-shadow:0 0 7px #f6b667}
             .hv-round-tile.hv-round-goal{border-color:#f3d579;border-bottom-color:#9c5937;color:#43251a;background:#f7cb62}
-            .hv-round-witch.hv-avatar-hit{animation:hv-avatar-knockback 280ms ease-out}
-            .hv-round-witch.hv-avatar-hit img{animation:none!important;translate:0 var(--hv-frame-offset-y,0px)!important}
-            @keyframes hv-avatar-knockback{0%,100%{transform:translateX(-50%) rotate(0)}22%{transform:translateX(calc(-50% - 15px)) rotate(-8deg)}52%{transform:translateX(calc(-50% - 8px)) rotate(5deg)}78%{transform:translateX(calc(-50% - 2px)) rotate(-2deg)}}
+            
+            
+            
             .hv-round-witch{position:absolute;bottom:17px;left:50%;width:29px;height:36px;transform:translateX(-50%);z-index:1}
             .hv-round-stage{width:100%;max-width:100%;min-height:176px;padding:8px 12px 12px;pointer-events:auto;background:#191d29;border-color:#3a4253;border-radius:8px;color:#ecedf4}
             .hv-round-stage .hv-round-label{min-height:18px;padding-right:0}
@@ -2562,9 +2568,12 @@
                 activeImpactEffects = Math.max(0, activeImpactEffects - 1);
             }, 1060);
             activeImpactByTarget.set(target, { effect, timer });
-            if (!incoming && target.classList.contains('hv-battle-card')) {
-                target.classList.remove('hv-impact-shake'); void target.offsetWidth; target.classList.add('hv-impact-shake');
-                scheduleBattleVisualTimeout(() => target.classList.remove('hv-impact-shake'), theme === 'physical' ? 320 : 230);
+            if (hitShakeEnabled && !incoming && target.classList.contains('hv-battle-card')) {
+                target.animate([
+                    { translate:'0 0' }, { translate:'3px 0', offset:.28 },
+                    { translate:'-3px 0', offset:.56 }, { translate:'1px 0', offset:.78 },
+                    { translate:'0 0' },
+                ], { duration:210, easing:'ease-out' });
             }
         }
 
@@ -2584,8 +2593,6 @@
             activeImpactEffects = 0;
             for (const marker of [...activeDamageMarkers]) removeDamageMarker(marker);
             document.querySelectorAll('.hv-element-impact,.hv-player-damage').forEach(node => node.remove());
-            document.querySelectorAll('.hv-impact-shake').forEach(node => node.classList.remove('hv-impact-shake'));
-            document.querySelectorAll('.hv-avatar-hit').forEach(node => node.classList.remove('hv-avatar-hit'));
             document.querySelectorAll('.hv-player-hit-red,.hv-monster-hit-white').forEach(node => {
                 node.classList.remove('hv-player-hit-red', 'hv-monster-hit-white');
             });
@@ -2705,6 +2712,9 @@
             settingsPanel.append(avatarControlsDock);
             addToggle(labels.effectHits, hitEffectEnabled, value => {
                 hitEffectEnabled = value; try { writeStoredValue(hitEffectPreference, value ? 'on' : 'off'); } catch {}
+            }, '', settingsPanel);
+            addToggle(labels.hitShake, hitShakeEnabled, value => {
+                hitShakeEnabled = value; try { writeStoredValue(hitShakePreference, value ? 'on' : 'off'); } catch {}
             }, '', settingsPanel);
             addToggle(labels.pinJpx, jpxPinEnabled, value => {
                 jpxPinEnabled = value; try { writeStoredValue(jpxPinPreference, value ? 'on' : 'off'); } catch {}
@@ -3367,7 +3377,13 @@
             if (!roundChanged && playerUsedSkill) startChant();
             if (!roundChanged && playerAttacked) playCompactAttack();
             if (compactBattleLayout?.isConnected) {
-                const currentHeight = Math.ceil(compactBattleLayout.getBoundingClientRect().height);
+                // Lock only the two battle panels. The outer game parent can also contain the
+                // growing combat log and status rows; measuring it made the page reflow on each hit.
+                const playerHeight = Math.ceil(document.getElementById('battle_left')?.getBoundingClientRect().height || 0);
+                const monsterHeight = Math.ceil(grid?.getBoundingClientRect().height || 0);
+                const currentHeight = battleLayoutMode === 'below'
+                    ? playerHeight + monsterHeight + 5
+                    : Math.max(playerHeight, monsterHeight);
                 if (currentHeight > lockedBattleLayoutHeight) {
                     lockedBattleLayoutHeight = currentHeight;
                     compactBattleLayout.style.setProperty('--hv-layout-stable-height', `${lockedBattleLayoutHeight}px`);
