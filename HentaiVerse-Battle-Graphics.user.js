@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.212
+// @version      1.6.213
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -567,6 +567,7 @@
         let lastSupportedBattleAt = 0;
         let battleTransitionGraceTimer;
         let lockedBattleLayoutHeight = 0;
+        let lockedMonsterPanelHeight = 0;
         let alignedBattleGridHeight = 0;
         let alignedBattleGridMeasureUntil = 0;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
@@ -1100,6 +1101,7 @@
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
             .hv-compact-battle-layout > #battle_right{grid-column:2}
+            .hv-compact-battle-layout > #battle_right{min-height:var(--hv-monster-panel-stable-height,0px)!important}
             @media(max-width:760px){
                 .hv-compact-battle-layout{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important}
                 .hv-compact-battle-layout > #battle_left{grid-column:1!important}
@@ -2911,8 +2913,8 @@
         }
 
         const damageNumber = new Intl.NumberFormat('ko-KR');
-        const damageAmount = /(?:for|take|takes|suffer|suffers|lose|lost)\s+([\d,]+)(?:\s+points?\s+of)?(?:\s+([a-z]+))?\s+damage\b/i;
-        const outgoingHit = /^(You (?:hit|crit(?:ically hit)?|counter(?:-attack)?|glance)|.+?\s(?:hits|crits|blasts|glances|strikes|explodes\s+(?:on|against)))\s+(.+)$/i;
+        const damageAmount = /(?:for|causing|dealing|take|takes|suffer|suffers|lose|lost)\s+([\d,]+)(?:\s+additional)?(?:\s+points?\s+of)?(?:\s+([a-z]+))?\s+damage\b/i;
+        const outgoingHit = /^(You (?:hit|crit(?:ically hit)?|counter(?:-attack)?|glance|strike)|.+?\s(?:hits|crits|blasts|glances|strikes|smashes|explodes\s+(?:on|against)))\s+(.+)$/i;
         const passiveTarget = /^(.+?)(?:,?\s+(?:partially )?resists,?\s+and)?\s+(?:(?:was|is)\s+(?:hit|crit(?:ically hit)?|glanced)(?:\s+by\s+.+)?|take|takes|suffer|suffers|lose|lost)$/i;
         const incomingHit = /^(?:.+?\s(?:attacks|hits|crits|critically hits|blasts|glances|strikes|slams|explodes\s+(?:on|against))\s+you\b|you\s+(?:take|suffer|are hit|are struck|lose|were hit|were struck)\b|you(?:'re| are)\s+(?:hit|struck|damaged)\b)/i;
         const effectTarget = /^(.+?)\s+(?:is|was)\s+.*\b(?:Bleeding Wound|Spreading Poison|Burning Soul)\b/i;
@@ -3122,7 +3124,8 @@
                     continue;
                 }
                 const effect = effectTarget.exec(clause);
-                const rawName = (active?.[2] ?? passive?.[1] ?? effect?.[1])?.trim();
+                const rawName = (active?.[2] ?? passive?.[1] ?? effect?.[1])?.trim()
+                    .replace(/[,;]?\s+(?:causing|dealing)\s*$/i, '').replace(/[,:;]+$/, '').trim();
                 if (!rawName || /^(?:you|yourself)(?:\s|$)/i.test(rawName)) continue;
                 const action = performance.now() - latestCombatAction.at < 1800 ? latestCombatAction.kind : 'normal';
                 targetIndex ??= getDamageTargets(battle);
@@ -3170,6 +3173,15 @@
             const transitionGrace = Boolean(enabled && !cardsSupported && lastSupportedBattleAt > 0 &&
                 performance.now() - lastSupportedBattleAt < 300000);
             const supported = cardsSupported || transitionGrace;
+            if (enabled && battle) {
+                lockedMonsterPanelHeight = Math.max(lockedMonsterPanelHeight,
+                    Math.ceil(battle.getBoundingClientRect().height || 0));
+                if (lockedMonsterPanelHeight > 0)
+                    battle.style.setProperty('--hv-monster-panel-stable-height', `${lockedMonsterPanelHeight}px`);
+            } else if (!enabled) {
+                document.getElementById('battle_right')?.style.removeProperty('--hv-monster-panel-stable-height');
+                lockedMonsterPanelHeight = 0;
+            }
             document.body.classList.toggle('hv-simple-battle', enabled && supported);
             document.documentElement.classList.toggle('hv-simple-battle', enabled && supported);
             updateButton(supported || Boolean(roundTrack?.isConnected));
@@ -3426,6 +3438,8 @@
         syncBattleViewportWidth();
         const resetLockedBattleLayoutHeight = () => {
             lockedBattleLayoutHeight = 0;
+            lockedMonsterPanelHeight = 0;
+            document.getElementById('battle_right')?.style.removeProperty('--hv-monster-panel-stable-height');
             compactBattleLayout?.style.removeProperty('--hv-layout-stable-height');
         };
         let lastBattleViewportWidth = getStableBattleViewportWidth();
