@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.248
+// @version      1.6.249
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -578,6 +578,8 @@
         let compactBattleLayout;
         let lastSupportedBattleAt = 0;
         let maxMonsterCardsThisBattle = 0;
+        let stableBattleLayoutHeight = 0;
+        let stableBattleLayoutOwner;
         let battleTransitionGraceTimer;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
         const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','height','min-height','max-height','max-width','margin','z-index','transform','overflow'];
@@ -1102,7 +1104,7 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{position:relative!important;inset:auto!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,42%),42%) minmax(0,1fr);gap:8px;align-items:stretch;width:min(var(--hv-page-width,100vw),100vw)!important;max-width:100vw!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0!important}
+            .hv-compact-battle-layout{position:relative!important;inset:auto!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,42%),42%) minmax(0,1fr);gap:8px;align-items:stretch;width:min(var(--hv-page-width,100vw),100vw)!important;max-width:100vw!important;min-width:0!important;height:auto!important;min-height:var(--hv-stable-battle-height,0px)!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0!important}
             .hv-hit-feedback-controls{position:relative!important}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#ffd8a8;font-weight:700;text-shadow:0 1px 3px #000}
             body.hv-simple-battle #mainpane{position:relative!important;inset:auto!important;box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding-top:0!important}
@@ -1495,6 +1497,24 @@
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
             compactBattleLayout.classList.toggle('hv-placement-right', battlePlacement === 'right');
             compactBattleLayout.classList.toggle('hv-placement-below', battlePlacement === 'below');
+        }
+
+        function syncStableBattleLayoutHeight(reset = false) {
+            if (stableBattleLayoutOwner !== compactBattleLayout) {
+                stableBattleLayoutOwner?.style.removeProperty('--hv-stable-battle-height');
+                stableBattleLayoutOwner = compactBattleLayout;
+                stableBattleLayoutHeight = 0;
+            }
+            if (reset || !compactBattleLayout?.isConnected) {
+                stableBattleLayoutOwner?.style.removeProperty('--hv-stable-battle-height');
+                stableBattleLayoutOwner = undefined;
+                stableBattleLayoutHeight = 0;
+                return;
+            }
+            const currentHeight = Math.ceil(compactBattleLayout.getBoundingClientRect().height);
+            if (currentHeight > stableBattleLayoutHeight) stableBattleLayoutHeight = currentHeight;
+            if (stableBattleLayoutHeight > 0)
+                compactBattleLayout.style.setProperty('--hv-stable-battle-height', `${stableBattleLayoutHeight}px`);
         }
 
         function updateButton(active) {
@@ -3127,7 +3147,10 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             const battle = document.querySelector('#battle_right');
             const completionPane = document.getElementById('pane_completion');
             const completionVisible = Boolean(completionPane?.getClientRects().length);
-            if (completionVisible || (!battle && !roundTrack?.isConnected)) maxMonsterCardsThisBattle = 0;
+            if (completionVisible || (!battle && !roundTrack?.isConnected)) {
+                maxMonsterCardsThisBattle = 0;
+                syncStableBattleLayoutHeight(true);
+            }
             if (!battle && document.querySelector('#eqsb > .eqb')) readTwoHandedWeapon();
             if (battle) {
                 syncAvatar();
@@ -3170,6 +3193,8 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 if (layout) layout.classList.add('hv-compact-battle-layout');
             }
             syncCompactBattleLayout();
+            if (completionVisible) syncStableBattleLayoutHeight(true);
+            else syncStableBattleLayoutHeight();
             syncEncounterClockIntoMonster(document.getElementById('battle_right'));
             if (transitionGrace) {
                 if (battleTransitionGraceTimer === undefined) {
@@ -3191,6 +3216,7 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 }
             }
             if (!enabled || !supported) {
+                syncStableBattleLayoutHeight(true);
                 if (grid) clearGrid();
                 clearHitFeedbackControls();
                 restorePlayerHud();
@@ -3342,6 +3368,7 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             previousBattle = battle;
             const roundChanged = updateRoundTrack(parent, battle, rows, nativeCards.every(card =>
                 card.classList.contains('hv-battle-defeated')), potionCount, fresh);
+            syncStableBattleLayoutHeight();
             if (!roundChanged && playerUsedSkill) startChant();
             if (!roundChanged && playerAttacked) playCompactAttack();
 
