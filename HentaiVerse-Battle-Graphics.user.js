@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.245
+// @version      1.6.246
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -846,6 +846,7 @@
                 if (/\b(?:dark|darkness|shadow)\b|암흑|어둠|흑마법/i.test(normalized)) return 'dark-witch';
                 if (/\b(?:fire|flame|fiery)\b|화염|불속성|[(（]불[)）]/i.test(normalized)) return 'fire-mage';
                 if (/\b(?:electric|electricity|elec|lightning|thunder)\b|전기|전격|번개/i.test(normalized)) return 'lightning-mage';
+                if (/\b(?:wind|air|aero)\b|바람|풍속/i.test(normalized)) return 'wind-mage';
                 if (/\b(?:cold|ice|frost)\b|냉기|얼음|빙결/i.test(normalized)) return 'ice-mage';
                 return 'saint';
             }
@@ -3270,7 +3271,8 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 const spawn = spawned.get(letter);
                 const name = damageRoster.get(letter) ?? spawn?.name ??
                     (nativeMonsterName(card) || `${labels.monster} ${slot + 1}`);
-                const identity = `${letter}:${normalizeMonster(name)}`;
+                // Lock generic portrait assignment to the battle slot so transient name/log updates cannot swap art mid-fight.
+                const identity = `slot:${letter}`;
                 const artKey = systemMonsterPortraitKey(spawn?.mid) ?? '';
                 const artwork = randomMonsterPortrait(identity, artKey);
                 const rarity = artKey.startsWith('rare-') ? 'rare' : artKey.startsWith('elite-') ? 'elite' : '';
@@ -3446,8 +3448,8 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
     autoOption.value = 'auto';
     autoOption.textContent = labels.autoAvatar;
     characterSelect.append(autoOption);
-    for (const [label, choices] of [[labels.spellcasters, avatarChoices.slice(0, 5)],
-        [labels.fighters, avatarChoices.slice(5)]]) {
+    for (const [label, choices] of [[labels.spellcasters, avatarChoices.slice(0, 6)],
+        [labels.fighters, avatarChoices.slice(6)]]) {
         const group = document.createElement('optgroup');
         group.label = label;
         for (const choice of choices) {
