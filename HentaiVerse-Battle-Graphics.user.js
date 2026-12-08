@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.227
+// @version      1.6.229
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1099,7 +1099,7 @@
             .hv-compact-battle-layout > :not(#battle_left,#battle_right){grid-column:1/-1}
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;align-self:stretch!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
-            .hv-compact-battle-layout > #battle_right{display:flex!important;flex-direction:column!important;grid-column:2}
+            .hv-compact-battle-layout > #battle_right{display:flex!important;flex-direction:column!important;grid-column:2;height:auto!important;max-height:none!important;overflow:visible!important}
             .hv-compact-battle-layout.hv-placement-below{grid-template-columns:minmax(0,1fr)!important}
             .hv-compact-battle-layout.hv-placement-below > #battle_left,.hv-compact-battle-layout.hv-placement-below > #battle_right{grid-column:1!important}
             @media(max-width:1366px){
@@ -1430,10 +1430,35 @@
         `;
         document.head.append(style);
 
-        let battleAreaResizeHandle;
+        let battleAreaResizeHandle, battleLeftHeightObserver, observedBattleLeft;
+        function syncBattlePanelHeight() {
+            const right = document.getElementById('battle_right');
+            const left = document.getElementById('battle_left');
+            if (!right) return;
+            if (left && observedBattleLeft !== left) {
+                battleLeftHeightObserver?.disconnect();
+                observedBattleLeft = left;
+                battleLeftHeightObserver ??= new ResizeObserver(() => requestAnimationFrame(syncBattlePanelHeight));
+                battleLeftHeightObserver.observe(left);
+            } else if (!left && observedBattleLeft) {
+                battleLeftHeightObserver?.disconnect();
+                observedBattleLeft = undefined;
+            }
+            const stacked = battlePlacement === 'below' ||
+                (battlePlacement === 'auto' && window.matchMedia('(max-width:1366px)').matches);
+            if (!compactBattleLayout?.isConnected || !left || stacked) {
+                right.style.removeProperty('min-height');
+                return;
+            }
+            // offsetHeight measures the full player panel border box without transient transforms.
+            const targetHeight = left.offsetHeight || Math.ceil(left.getBoundingClientRect().height);
+            if (targetHeight > 0 && right.style.getPropertyValue('min-height') !== `${targetHeight}px`)
+                right.style.setProperty('min-height', `${targetHeight}px`, 'important');
+        }
         function syncCompactBattleLayout() {
             if (!compactBattleLayout) {
                 battleAreaResizeHandle?.remove();
+                syncBattlePanelHeight();
                 return;
             }
             if (!battleAreaResizeHandle) {
@@ -1477,6 +1502,7 @@
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
             compactBattleLayout.classList.toggle('hv-placement-right', battlePlacement === 'right');
             compactBattleLayout.classList.toggle('hv-placement-below', battlePlacement === 'below');
+            syncBattlePanelHeight();
         }
 
         function updateButton(active) {
@@ -1705,6 +1731,7 @@
                 host.append(dock);
                 if (oldParent && oldParent !== host) setCompletionScaffoldHidden(oldParent, true);
             }
+            if (hasContent) setCompletionScaffoldHidden(null, false);
             dock.classList.add('hv-completion-overlay');
             dock.classList.remove('hv-completion-after-battle', 'hv-completion-under-toolbar');
             dock.classList.toggle('hv-completion-dock-empty', !hasContent);
@@ -3467,6 +3494,12 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
                 if (element?.closest('.hv-battle-face, .hv-round-track, .hv-battle-damage-layer') && !element?.closest('#pane_effects')) continue;
                 const changedNodes = [...record.addedNodes, ...record.removedNodes];
+                const completionChanged = Boolean(element?.closest('#pane_completion') || changedNodes.some(node =>
+                    node.nodeType === Node.ELEMENT_NODE && (node.matches('#pane_completion') || node.querySelector('#pane_completion'))));
+                if (completionChanged) {
+                    requestAnimationFrame(syncCompletionPanel);
+                    continue;
+                }
                 const monsterCardChanged = Boolean(element?.matches('.btm1[id^="mkey_"]') || element?.closest('.btm1[id^="mkey_"]') || changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches('.btm1[id^="mkey_"]') || node.querySelector('.btm1[id^="mkey_"]'))));
                 if (monsterCardChanged) { schedule(); continue; }
                 if (element?.closest(jpxWidgetSelector)) { schedule(); continue; }
