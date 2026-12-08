@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.217
+// @version      1.6.218
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1086,7 +1086,7 @@
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
             body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}
-            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
             .hv-battle-area-resize-handle{position:absolute!important;right:0!important;bottom:0!important;pointer-events:auto!important;z-index:2147483000!important;display:grid!important;place-items:center;width:22px!important;height:22px!important;padding:0!important;border:1px solid #d8bd83!important;border-radius:5px 0 5px 0!important;background:#211d28!important;color:#f5d894!important;font:16px/1 system-ui,sans-serif!important;cursor:ew-resize!important;touch-action:none!important;user-select:none!important;box-shadow:0 1px 5px #0009!important}
             .hv-battle-area-resize-handle:hover{background:#483b2d!important;color:#fff1c3!important}
@@ -1354,7 +1354,7 @@
             body.hv-simple-battle #pane_vitals{background:#202635!important;border:1px solid #394458!important;border-radius:6px}
             body.hv-simple-battle #pane_quickbar .btqs{border-color:#354055!important;background-color:#232a38!important}
             @media(max-width:690px){
-                .hv-round-stage{min-height:390px;padding-inline:7px}.hv-round-stage.hv-avatar-large{min-height:585px}.hv-round-stage.hv-avatar-large .hv-round-witch{width:min(99vw,427.5px);height:clamp(382.5px,84vw,495px);bottom:0}
+                .hv-round-stage{min-height:390px;padding-inline:7px}.hv-round-stage.hv-avatar-large{min-height:585px}.hv-round-stage.hv-avatar-large .hv-round-witch{width:min(99%,427.5px);height:auto;aspect-ratio:1/1;bottom:0}
                 .hv-round-stage.hv-stage-top .hv-round-board{min-height:clamp(340px,94vw,430px);padding-top:0}.hv-round-stage.hv-avatar-large .hv-round-board{min-height:clamp(410px,100vw,520px)}
                 .hv-round-stage .hv-round-witch{width:min(66vw,285px);height:clamp(255px,56vw,330px);bottom:0}
                 .hv-round-stage .hv-round-tile{min-height:72px;font-size:clamp(30px,9vw,57px)}
@@ -3377,47 +3377,32 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 (document.documentElement.clientWidth || window.innerWidth) || 0);
         };
         let viewportWidthSyncQueued = false;
-        function syncBattleViewportWidth(forceMobile = false) {
+        function syncBattleViewportWidth() {
             if (viewportWidthSyncQueued) return;
             viewportWidthSyncQueued = true;
             requestAnimationFrame(() => {
                 viewportWidthSyncQueued = false;
                 const mobile = document.documentElement.classList.contains('hv-mobile-battle-width');
-                // Keep the mobile page width fixed during combat; transient resize events can
-                // otherwise shrink the entire page. Mobile width is refreshed at startup or rotation.
-                if (mobile && !forceMobile) return;
+                // Mobile layout uses CSS 100% and must not be coupled to transient viewport measurements.
+                if (mobile) return;
                 const viewportWidth = getStableBattleViewportWidth();
                 if (viewportWidth <= 0) return;
                 const maxWidth = Math.min(3600, Math.max(240, viewportWidth));
-                // Mobile fills its layout viewport at startup/rotation; desktop may keep its manual width.
-                const desiredWidth = mobile ? viewportWidth : (savedBattleSize?.width ?? Math.min(maxWidth, 1860));
+                // Desktop may keep its manual width, clamped to the current viewport.
+                const desiredWidth = savedBattleSize?.width ?? Math.min(maxWidth, 1860);
                 const width = Math.max(240, Math.min(maxWidth, desiredWidth));
                 const current = Number.parseFloat(document.documentElement.style.getPropertyValue('--hv-page-width')) || 0;
                 if (!current || Math.abs(width - current) >= 8) document.documentElement.style.setProperty('--hv-page-width', `${width}px`);
             });
         }
-        syncBattleViewportWidth(true);
-        let mobileOrientationSyncTimer;
-        const syncMobileBattleOrientation = () => {
-            if (!document.documentElement.classList.contains('hv-mobile-battle-width')) return;
-            clearTimeout(mobileOrientationSyncTimer);
-            mobileOrientationSyncTimer = setTimeout(() => {
-                syncBattleViewportWidth(true);
-                lastBattleViewportWidth = getStableBattleViewportWidth();
-                schedule();
-            }, 150);
-        };
-        window.addEventListener('orientationchange', syncMobileBattleOrientation, { passive:true });
-        screen.orientation?.addEventListener?.('change', syncMobileBattleOrientation);
+        syncBattleViewportWidth();
         let lastBattleViewportWidth = getStableBattleViewportWidth();
         const handleBattleViewportResize = () => {
             const width = getStableBattleViewportWidth();
             const widthChanged = width > 0 && Math.abs(width - lastBattleViewportWidth) >= 2;
             if (width > 0) lastBattleViewportWidth = width;
-            // Desktop can follow real window resizes. On mobile, only orientation changes may alter page width.
-            if (widthChanged && !document.documentElement.classList.contains('hv-mobile-battle-width')) {
-                syncBattleViewportWidth();
-            }
+            // Desktop follows real window resizes; mobile uses its percentage-based CSS width.
+            if (widthChanged && !document.documentElement.classList.contains('hv-mobile-battle-width')) syncBattleViewportWidth();
             schedule();
         };
         window.addEventListener('resize', handleBattleViewportResize, { passive:true });
