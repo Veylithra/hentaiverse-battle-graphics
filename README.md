@@ -1,0 +1,20 @@
+# 헨버스 전투 그래픽
+
+Tampermonkey 사용자 스크립트로 HentaiVerse 전투 화면에 캐릭터·몬스터 그래픽과 전투 연출을 표시합니다.
+
+## 캐릭터 팩
+
+스타일을 눌러 각 팩의 안내문과 9직업 미리보기를 확인하세요.
+
+| 미리보기 | 스타일 | 구성 | 안내 |
+|---|---|---|---|
+| <a href="optional-packs/캐릭터_핸로롱/README.md"><img src="optional-packs/previews/캐릭터_핸로롱_9직업_1프레임.png" width="180" alt="핸로롱 9직업 미리보기"></a> | [핸로롱](optional-packs/캐릭터_핸로롱/README.md) | 기본 포함 · 4프레임 | [팩 안내](optional-packs/캐릭터_핸로롱/README.md) |
+| <a href="optional-packs/캐릭터_모브/README.md"><img src="optional-packs/previews/캐릭터_모브_9직업_1프레임.png" width="180" alt="모브 9직업 미리보기"></a> | [모브](optional-packs/캐릭터_모브/README.md) | 기본 포함 · 7프레임 | [팩 안내](optional-packs/캐릭터_모브/README.md) |
+| <a href="optional-packs/캐릭터_JRPG/README.md"><img src="optional-packs/previews/캐릭터_JRPG_9직업_1프레임.png" width="180" alt="JRPG 9직업 미리보기"></a> | [JRPG](optional-packs/캐릭터_JRPG/README.md) | 선택 설치 · 7프레임 | [팩 안내](optional-packs/캐릭터_JRPG/README.md) |
+
+## 설치
+
+- [기본 전투 그래픽 스크립트 설치](https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js)
+- JRPG 스타일을 쓰려면 기본 스크립트와 [JRPG 선택 팩](https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/optional-packs/%EC%BA%90%EB%A6%AD%ED%84%B0_JRPG/%EC%BA%90%EB%A6%AD%ED%84%B0_JRPG.user.js)을 모두 설치하세요.
+
+프레임 순서와 이미지 팩 구성 규칙은 [`optional-packs` 안내](optional-packs/README.md)에서 확인할 수 있습니다.
