@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.219
+// @version      1.6.220
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1087,7 +1087,7 @@
             html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
             html.hv-mobile-battle-width body{overflow-x:hidden!important}
             body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}
-            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+            html.hv-mobile-battle-width #mainpane{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
             .hv-battle-area-resize-handle{position:absolute!important;right:0!important;bottom:0!important;pointer-events:auto!important;z-index:2147483000!important;display:grid!important;place-items:center;width:22px!important;height:22px!important;padding:0!important;border:1px solid #d8bd83!important;border-radius:5px 0 5px 0!important;background:#211d28!important;color:#f5d894!important;font:16px/1 system-ui,sans-serif!important;cursor:ew-resize!important;touch-action:none!important;user-select:none!important;box-shadow:0 1px 5px #0009!important}
             .hv-battle-area-resize-handle:hover{background:#483b2d!important;color:#fff1c3!important}
