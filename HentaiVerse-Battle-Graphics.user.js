@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.222
+// @version      1.6.223
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1103,20 +1103,19 @@
             .hv-compact-battle-layout > #battle_right{grid-column:2}
             .hv-compact-battle-layout.hv-placement-below{grid-template-columns:minmax(0,1fr)!important}
             .hv-compact-battle-layout.hv-placement-below > #battle_left,.hv-compact-battle-layout.hv-placement-below > #battle_right{grid-column:1!important}
-            @media(max-width:760px){
+            @media(max-width:1366px){
                 .hv-compact-battle-layout:not(.hv-placement-right){grid-template-columns:minmax(0,1fr)!important}
                 .hv-compact-battle-layout:not(.hv-placement-right) > #battle_left,.hv-compact-battle-layout:not(.hv-placement-right) > #battle_right{grid-column:1!important}
                 .hv-compact-battle-layout.hv-placement-right{grid-template-columns:minmax(0,42%) minmax(0,1fr)!important}
                 .hv-compact-battle-layout.hv-placement-right > #battle_left{grid-column:1!important}
                 .hv-compact-battle-layout.hv-placement-right > #battle_right{grid-column:2!important}
             }
-            .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;--hv-monster-columns:3;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;min-width:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
-            @media(max-width:760px){.hv-battle-grid{--hv-monster-height:clamp(104px,34vw,132px)}}
+            .hv-battle-grid{container-type:inline-size;--hv-monster-gap:6px;--hv-monster-columns:3;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;min-width:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
-            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
-            .hv-battle-grid>.hv-jpx-slot-12{order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:var(--hv-monster-height)!important;min-height:var(--hv-monster-height)!important;max-height:var(--hv-monster-height)!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
-            .hv-battle-grid>.hv-jpx-grid-spacer{order:0!important;box-sizing:border-box!important;min-width:0!important;height:var(--hv-monster-height)!important;visibility:hidden!important;pointer-events:none!important}
+            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
+            .hv-battle-grid>.hv-jpx-slot-12{order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;min-height:118px!important;min-height:clamp(104px,16cqw,132px)!important;max-height:118px!important;max-height:clamp(104px,16cqw,132px)!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
+            .hv-battle-grid>.hv-jpx-grid-spacer{order:0!important;box-sizing:border-box!important;min-width:0!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;visibility:hidden!important;pointer-events:none!important}
             .hv-jpx-slot-12>#ctrl-widget,.hv-jpx-slot-12>.jpx-control-widget{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;transform:none!important;overflow:auto!important}
             .hv-jpx-slot-12 .jpx-control-widget{position:static!important;inset:auto!important;float:none!important;box-sizing:border-box!important;max-width:100%!important}
             .hv-monster-effect-layer{position:absolute;inset:0;z-index:240;overflow:visible;pointer-events:none;contain:layout style}
