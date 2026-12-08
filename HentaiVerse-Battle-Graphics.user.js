@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.231
+// @version      1.6.233
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -487,9 +487,8 @@
             if (['auto','right','below'].includes(savedPlacement)) battlePlacement = savedPlacement;
         } catch {}
         let hitControls, encounterClockSource, encounterClockClone, encounterClockTimer;
-        let stagedLogSource, completionDockNode, completionHome, completionNextSibling;
+        let stagedLogSource;
         const hiddenNativeLogShells = new Set();
-        const hiddenCompletionShells = new Set();
         const hiddenEncounterClockNodes = new Set();
         let jpxDockedWidget, jpxWidgetHome, jpxSlot12;
         let selectedArtVersion = 'short';
@@ -1084,9 +1083,6 @@
         const style = document.createElement('style');
         style.textContent = `
             .hv-compact-battle-layout{position:relative!important;inset:auto!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,42%),42%) minmax(0,1fr);gap:8px;align-items:stretch;width:min(var(--hv-page-width,100vw),100vw)!important;max-width:100vw!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0!important}
-            .hv-completion-overlay{position:absolute!important;top:50%!important;right:auto!important;bottom:auto!important;left:50%!important;z-index:2147483002!important;transform:translate(-50%,-50%)!important;box-sizing:border-box!important;display:block!important;width:min(760px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:85vh!important;max-height:min(88%,calc(100dvh - 24px))!important;margin:0!important;overflow:auto!important;pointer-events:auto!important;grid-column:auto!important;grid-row:auto!important}
-            .hv-completion-dock-empty{display:none!important}
-            #pane_completion.hv-completion-visible,.hv-completion-dock-visible{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
             .hv-hit-feedback-controls{position:relative!important}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#ffd8a8;font-weight:700;text-shadow:0 1px 3px #000}
             body.hv-simple-battle #mainpane{position:relative!important;inset:auto!important;box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding-top:0!important}
@@ -1162,7 +1158,7 @@
             .hv-avatar-scale-buttons button{border:1px solid #625d76;border-radius:4px;padding:3px 7px;background:#242638;color:#eee;font:inherit;cursor:pointer}
             .hv-avatar-scale-buttons button[aria-pressed="true"]{border-color:#bd8eff;background:#553873;color:#fff}
             .hv-view-reset-button{border:1px solid #625d76;border-radius:5px;padding:4px 9px;background:#242638;color:#eee;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
-            #pane_completion.hv-completion-empty,.hv-completion-dock-empty,.hv-native-log-shell-hidden,.hv-empty-completion-shell-hidden,.hv-encounter-clock-source-hidden{display:none!important}
+            .hv-native-log-shell-hidden,.hv-encounter-clock-source-hidden{display:none!important}
             .hv-hit-feedback-controls label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
             .hv-hit-feedback-controls .hv-sound-toggle{padding-right:10px;border-right:1px solid #48445d;color:#ffe4a8;font-weight:700}
             .hv-hit-feedback-controls input{accent-color:#bd8eff;margin:0}
@@ -1647,85 +1643,6 @@
                 hiddenNativeLogShells.add(shell);
                 branch = shell;
             }
-        }
-
-        function setCompletionScaffoldHidden(branch, hidden) {
-            if (!hidden) {
-                for (const shell of hiddenCompletionShells) shell.classList.remove('hv-empty-completion-shell-hidden');
-                hiddenCompletionShells.clear();
-                return;
-            }
-            if (!branch) return;
-            if (branch instanceof Element && ![...branch.children].some(child =>
-                getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length)) {
-                branch.classList.add('hv-empty-completion-shell-hidden');
-                hiddenCompletionShells.add(branch);
-            }
-            for (let depth = 0; depth < 6; depth++) {
-                const shell = branch.parentElement;
-                if (!shell || shell === document.body || shell.matches('#mainpane,#battle_main,#battle_left,#battle_right')) break;
-                const visibleSiblings = [...shell.children].filter(child => child !== branch &&
-                    getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length);
-                if (visibleSiblings.length) break;
-                shell.classList.add('hv-empty-completion-shell-hidden');
-                hiddenCompletionShells.add(shell);
-                branch = shell;
-            }
-        }
-
-        function findCompletionDockNode(pane) {
-            let branch = pane;
-            for (let depth = 0; depth < 6; depth++) {
-                const shell = branch.parentElement;
-                if (!shell || shell === document.body || shell.matches('#mainpane,#battle_main,#battle_left,#battle_right')) break;
-                const visibleSiblings = [...shell.children].filter(child => child !== branch &&
-                    getComputedStyle(child).display !== 'none' && getComputedStyle(child).visibility !== 'hidden' && child.getClientRects().length);
-                if (visibleSiblings.length) break;
-                branch = shell;
-            }
-            return branch;
-        }
-
-        function restoreCompletionDock() {
-            const dock = completionDockNode;
-            if (dock?.isConnected && completionHome?.isConnected) {
-                if (completionNextSibling?.parentElement === completionHome) completionHome.insertBefore(dock, completionNextSibling);
-                else completionHome.append(dock);
-            }
-            dock?.classList.remove('hv-completion-after-battle', 'hv-completion-under-toolbar', 'hv-completion-overlay', 'hv-completion-dock-empty', 'hv-completion-dock-visible');
-            document.getElementById('pane_completion')?.classList.remove('hv-completion-empty', 'hv-completion-visible');
-            completionDockNode = completionHome = completionNextSibling = undefined;
-            setCompletionScaffoldHidden(null, false);
-        }
-
-        function syncCompletionPanel() {
-            const pane = document.getElementById('pane_completion');
-            if (!pane) return;
-            const hasContent = Boolean(pane.textContent.trim() || pane.querySelector('img[src],table tr,button,input,video'));
-            const dock = completionDockNode?.isConnected ? completionDockNode : findCompletionDockNode(pane);
-            if (completionDockNode && completionDockNode !== dock) restoreCompletionDock();
-            if (!completionDockNode) {
-                completionDockNode = dock;
-                completionHome = dock.parentElement;
-                completionNextSibling = dock.nextSibling;
-            }
-            if (hasContent) {
-                // Keep the game's native completion controls in their original, clickable DOM location.
-                if (completionHome?.isConnected && dock.parentElement !== completionHome) restoreCompletionDock();
-                setCompletionScaffoldHidden(null, false);
-                dock.classList.remove('hv-completion-after-battle', 'hv-completion-under-toolbar', 'hv-completion-overlay', 'hv-completion-dock-empty');
-                dock.classList.add('hv-completion-dock-visible');
-                pane.classList.remove('hv-completion-empty', 'hv-completion-user-open', 'hv-completion-collapsed');
-                pane.classList.add('hv-completion-visible');
-                return;
-            }
-            if (completionHome?.isConnected && dock.parentElement !== completionHome) restoreCompletionDock();
-            setCompletionScaffoldHidden(null, false);
-            dock.classList.remove('hv-completion-after-battle', 'hv-completion-under-toolbar', 'hv-completion-overlay');
-            dock.classList.remove('hv-completion-dock-visible');
-            dock.classList.add('hv-completion-dock-empty');
-            pane.classList.remove('hv-completion-visible');
-            pane.classList.add('hv-completion-empty');
         }
 
         function restorePlayerHud() {
@@ -2301,11 +2218,9 @@
                     nativeLog.classList.add('hv-stage-log-hidden');
                     hideNativeLogScaffold(nativeLog);
                 }
-                syncCompletionPanel();
                 if (nativeLog) paintStageLog(rows);
             } else {
                 restoreNativeLogScaffold();
-                syncCompletionPanel();
                 if (roundTrack.parentElement !== host) host.append(roundTrack);
             }
             const header = roundTrack.querySelector('.hv-round-header');
@@ -2749,7 +2664,6 @@
             if (hitControls) {
                 if (hitControls.parentElement !== parent) parent.prepend(hitControls);
                 syncEncounterClockIntoMonster(parent);
-                syncCompletionPanel();
                 return;
             }
             hitControls = document.createElement('div');
@@ -2887,7 +2801,6 @@
             settingsPanel.append(settingsTransfer);
             if (avatarScaleWidget) settingsPanel.append(avatarScaleWidget);
 
-            syncCompletionPanel();
             hitControls.append(settings);
             parent.prepend(hitControls);
             syncEncounterClockIntoMonster(parent);
@@ -3243,7 +3156,6 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             }
             syncCompactBattleLayout();
             syncEncounterClockIntoMonster(document.getElementById('battle_right'));
-            syncCompletionPanel();
             if (transitionGrace) {
                 if (battleTransitionGraceTimer === undefined) {
                     const remaining = Math.max(0, 300000 - (performance.now() - lastSupportedBattleAt));
@@ -3266,7 +3178,6 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             if (!enabled || !supported) {
                 if (grid) clearGrid();
                 clearHitFeedbackControls();
-                if (!enabled) restoreCompletionDock();
                 restorePlayerHud();
                 document.documentElement.classList.remove('hv-simple-battle');
                 if (!enabled) {
@@ -3480,12 +3391,6 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             for (const record of records) {
                 const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
                 const changedNodes = [...record.addedNodes, ...record.removedNodes];
-                const completionChanged = Boolean(element?.closest('#pane_completion') || changedNodes.some(node =>
-                    node.nodeType === Node.ELEMENT_NODE && (node.matches('#pane_completion') || node.querySelector('#pane_completion'))));
-                if (completionChanged) {
-                    requestAnimationFrame(syncCompletionPanel);
-                    continue;
-                }
                 if (element?.closest('.hv-battle-face, .hv-round-track, .hv-battle-damage-layer') && !element?.closest('#pane_effects')) continue;
                 const monsterCardChanged = Boolean(element?.matches('.btm1[id^="mkey_"]') || element?.closest('.btm1[id^="mkey_"]') || changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches('.btm1[id^="mkey_"]') || node.querySelector('.btm1[id^="mkey_"]'))));
                 if (monsterCardChanged) { schedule(); continue; }
@@ -3493,7 +3398,7 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 if (record.attributeName === 'class' && !element?.closest(`${battleMenuSelector},${jpxWidgetSelector}`) && !element?.querySelector(battleMenuSelector)) continue;
                 const changedLegacyText = changedNodes.some(node =>
                     (node.textContent?.length ?? 0) < 500 && visibleStyle.test(node.textContent ?? ''));
-                if (element?.closest(`#textlog, #battle_right, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}`) || element?.closest(staminaSelector) ||
+                if (element?.closest(`#textlog, #battle_right, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}`) || element?.closest(staminaSelector) ||
                     (record.type === 'attributes' && element?.querySelector(battleMenuSelector)) ||
                     element?.closest(jpxStyleRow) || (legacyStyleRow && legacyStyleRow.contains(element))) {
                     syncAvatar();
@@ -3501,8 +3406,8 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
                 }
                 if (changedLegacyText ||
                     changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE &&
-                        (node.matches(`#battle_right, #textlog, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`) ||
-                        node.querySelector(`#battle_right, #textlog, #pane_completion, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`)))) {
+                        (node.matches(`#battle_right, #textlog, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`) ||
+                        node.querySelector(`#battle_right, #textlog, #pane_effects, #pane_vitals, #pane_quickbar, #quickbar, .btqs, #infopane, #eqsb, ${battleMenuSelector}, ${jpxWidgetSelector}, ${jpxStyleRow}, ${staminaSelector}`)))) {
                     if (changedLegacyText && !legacyStyleRow?.isConnected) lastStyleSearch = -Infinity;
                     schedule();
                     break;
