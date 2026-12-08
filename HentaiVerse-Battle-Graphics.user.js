@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.221
+// @version      1.6.222
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -144,7 +144,7 @@
     const labels = isKorean ? {
         stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'모브', versionJRPG:'JRPG',
         disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', hitShake:'타격 흔들림', pinJpx:'JPX 우측하단 고정', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
+        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', hitShake:'타격 흔들림', pinJpx:'JPX 우측하단 고정', battlePlacement:'전투 배치', placementAuto:'자동', placementRight:'오른쪽', placementBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
         victory: total => `완주! ${total}라운드 승리`,
         round: (current, total) => `라운드 · ${current} / ${total}`,
         monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
@@ -154,7 +154,7 @@
     } : {
         stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
         disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', hitShake:'Hit shake', pinJpx:'Pin JPX bottom-right', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
+        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', hitShake:'Hit shake', pinJpx:'Pin JPX bottom-right', battlePlacement:'Battle layout', placementAuto:'Auto', placementRight:'Right', placementBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
         victory: total => `Victory! ${total} rounds cleared`,
         round: (current, total) => `Round ${current} / ${total}`,
         monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
@@ -449,8 +449,9 @@
         const hitShakePreference = 'hv-combat-hit-shake-v1';
         const jpxPinPreference = 'hv-jpx-grid-pin-v1';
         const battleResizePreference = 'hv-battle-window-size-v1';
+        const battlePlacementPreference = 'hv-battle-layout-position-v1';
         const legacySettingsKeys = new Set([
-            preference, hitSoundPreference, hitEffectPreference, hitShakePreference, jpxPinPreference, battleResizePreference, scenePreference,
+            preference, hitSoundPreference, hitEffectPreference, hitShakePreference, jpxPinPreference, battleResizePreference, battlePlacementPreference, scenePreference,
             avatarPreference, avatarModeKey, avatarStatePreference, avatarThresholdPreference, avatarScalePreference,
             artVersionPreference, monsterArtVersionPreference,
         ]);
@@ -466,6 +467,7 @@
         let hitEffectEnabled = true;
         let hitShakeEnabled = true;
         let jpxPinEnabled = true;
+        let battlePlacement = 'auto';
         let savedBattleSize;
         try {
             const parsedSize = JSON.parse(readStoredValue(battleResizePreference) ?? 'null');
@@ -480,6 +482,10 @@
         try { hitEffectEnabled = readStoredValue(hitEffectPreference) !== 'off'; } catch {}
         try { hitShakeEnabled = readStoredValue(hitShakePreference) !== 'off'; } catch {}
         try { jpxPinEnabled = readStoredValue(jpxPinPreference) !== 'off'; } catch {}
+        try {
+            const savedPlacement = readStoredValue(battlePlacementPreference);
+            if (['auto','right','below'].includes(savedPlacement)) battlePlacement = savedPlacement;
+        } catch {}
         let hitControls, encounterClockSource, encounterClockClone, encounterClockTimer;
         let stagedLogSource, completionDockNode, completionHome, completionNextSibling;
         const hiddenNativeLogShells = new Set();
@@ -1077,7 +1083,7 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 5px!important}
+            .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,42%),42%) minmax(0,1fr);gap:8px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 5px!important}
             .hv-completion-after-battle{grid-column:1/-1!important;grid-row:auto!important;position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:6px 0 0!important;align-self:start!important}
             .hv-completion-under-toolbar{display:block!important;grid-column:auto!important;grid-row:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 0 6px!important;position:relative!important;inset:auto!important;float:none!important;align-self:start!important}
             .hv-completion-dock-empty{display:none!important}
@@ -1095,12 +1101,17 @@
             .hv-compact-battle-layout > #battle_left,.hv-compact-battle-layout > #battle_right{box-sizing:border-box!important;position:relative!important;inset:auto!important;float:none!important;min-width:0!important;width:100%!important;margin:0!important}
             .hv-compact-battle-layout > #battle_left{grid-column:1}
             .hv-compact-battle-layout > #battle_right{grid-column:2}
+            .hv-compact-battle-layout.hv-placement-below{grid-template-columns:minmax(0,1fr)!important}
+            .hv-compact-battle-layout.hv-placement-below > #battle_left,.hv-compact-battle-layout.hv-placement-below > #battle_right{grid-column:1!important}
             @media(max-width:760px){
-                .hv-compact-battle-layout{grid-template-columns:minmax(0,36%) minmax(0,1fr)!important}
-                .hv-compact-battle-layout > #battle_left{grid-column:1!important}
-                .hv-compact-battle-layout > #battle_right{grid-column:2!important}
+                .hv-compact-battle-layout:not(.hv-placement-right){grid-template-columns:minmax(0,1fr)!important}
+                .hv-compact-battle-layout:not(.hv-placement-right) > #battle_left,.hv-compact-battle-layout:not(.hv-placement-right) > #battle_right{grid-column:1!important}
+                .hv-compact-battle-layout.hv-placement-right{grid-template-columns:minmax(0,42%) minmax(0,1fr)!important}
+                .hv-compact-battle-layout.hv-placement-right > #battle_left{grid-column:1!important}
+                .hv-compact-battle-layout.hv-placement-right > #battle_right{grid-column:2!important}
             }
             .hv-battle-grid{--hv-monster-gap:6px;--hv-monster-height:148px;--hv-monster-columns:3;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));gap:var(--hv-monster-gap);align-items:start;min-width:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
+            @media(max-width:760px){.hv-battle-grid{--hv-monster-height:clamp(104px,34vw,132px)}}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
             .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:var(--hv-monster-height)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
@@ -1469,6 +1480,8 @@
                 });
             }
             if (battleAreaResizeHandle.parentElement !== compactBattleLayout) compactBattleLayout.append(battleAreaResizeHandle);
+            compactBattleLayout.classList.toggle('hv-placement-right', battlePlacement === 'right');
+            compactBattleLayout.classList.toggle('hv-placement-below', battlePlacement === 'below');
         }
 
         function updateButton(active) {
@@ -2761,6 +2774,25 @@
             const settingsPanel = document.createElement('div');
             settingsPanel.className = 'hv-battle-settings-panel';
             settings.append(settingsButton, settingsPanel);
+            const placementRow = document.createElement('label');
+            placementRow.className = 'hv-hit-layout-select';
+            const placementLabel = document.createElement('span');
+            placementLabel.textContent = `${labels.battlePlacement}:`;
+            const placementSelect = document.createElement('select');
+            for (const [value, text] of [['auto',labels.placementAuto],['right',labels.placementRight],['below',labels.placementBelow]]) {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = text;
+                placementSelect.append(option);
+            }
+            placementSelect.value = battlePlacement;
+            placementSelect.addEventListener('change', () => {
+                battlePlacement = ['auto','right','below'].includes(placementSelect.value) ? placementSelect.value : 'auto';
+                try { writeStoredValue(battlePlacementPreference, battlePlacement); } catch {}
+                syncCompactBattleLayout();
+            });
+            placementRow.append(placementLabel, placementSelect);
+            settingsPanel.append(placementRow);
             addToggle(labels.soundHits, hitSoundEnabled, (value, event) => {
                 hitSoundEnabled = value; try { writeStoredValue(hitSoundPreference, value ? 'on' : 'off'); } catch {}
                 if (value) unlockCombatAudio(event);
