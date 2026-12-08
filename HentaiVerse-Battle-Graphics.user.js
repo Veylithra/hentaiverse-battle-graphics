@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.247
+// @version      1.6.248
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -577,6 +577,7 @@
         let previousRows = [];
         let compactBattleLayout;
         let lastSupportedBattleAt = 0;
+        let maxMonsterCardsThisBattle = 0;
         let battleTransitionGraceTimer;
         const jpxWidgetSelector = '#ctrl-widget,.jpx-control-widget';
         const jpxLayoutProperties = ['position','inset','top','right','bottom','left','float','grid-column','grid-row','order','width','height','min-height','max-height','max-width','margin','z-index','transform','overflow'];
@@ -3124,6 +3125,9 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
 
         function refresh() {
             const battle = document.querySelector('#battle_right');
+            const completionPane = document.getElementById('pane_completion');
+            const completionVisible = Boolean(completionPane?.getClientRects().length);
+            if (completionVisible || (!battle && !roundTrack?.isConnected)) maxMonsterCardsThisBattle = 0;
             if (!battle && document.querySelector('#eqsb > .eqb')) readTwoHandedWeapon();
             if (battle) {
                 syncAvatar();
@@ -3233,13 +3237,17 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             }
             ensureHitFeedbackControls(battle);
             const cardCount = nativeCards.length;
-            const columns = cardCount >= 6 ? 3 : cardCount >= 2 ? 2 : 1;
+            if (cardCount && !completionVisible) maxMonsterCardsThisBattle = Math.max(maxMonsterCardsThisBattle, cardCount);
+            // Keep the largest layout reached during this battle so defeating monsters
+            // cannot collapse the grid or change the surrounding page's height.
+            const layoutCardCount = Math.max(cardCount, maxMonsterCardsThisBattle);
+            const columns = layoutCardCount >= 6 ? 3 : layoutCardCount >= 2 ? 2 : 1;
             parent.style.setProperty('--hv-monster-columns', String(columns));
             const fixedGridColumns = `repeat(${columns},minmax(0,1fr))`;
             if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
                 parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
             syncJpxWidgetPin(parent);
-            const lastGridRow = jpxSlot12?.isConnected ? 2 + Math.floor(cardCount / columns) : 1 + Math.ceil(cardCount / columns);
+            const lastGridRow = jpxSlot12?.isConnected ? 2 + Math.floor(layoutCardCount / columns) : 1 + Math.ceil(layoutCardCount / columns);
             parent.style.setProperty('--hv-monster-fill-rows', String(Math.max(1, lastGridRow - 1)));
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
