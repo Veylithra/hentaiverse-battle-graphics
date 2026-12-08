@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.230
+// @version      1.6.231
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1431,33 +1431,13 @@
         `;
         document.head.append(style);
 
-        let battleAreaResizeHandle, battleLeftHeightObserver, observedBattleLeft;
+        let battleAreaResizeHandle;
         function syncBattlePanelHeight() {
             const right = document.getElementById('battle_right');
-            const left = document.getElementById('battle_left');
             if (!right) return;
-            if (left && observedBattleLeft !== left) {
-                battleLeftHeightObserver?.disconnect();
-                observedBattleLeft = left;
-                battleLeftHeightObserver ??= new ResizeObserver(() => requestAnimationFrame(syncBattlePanelHeight));
-                battleLeftHeightObserver.observe(left);
-            } else if (!left && observedBattleLeft) {
-                battleLeftHeightObserver?.disconnect();
-                observedBattleLeft = undefined;
-            }
-            const stacked = battlePlacement === 'below' ||
-                (battlePlacement === 'auto' && window.matchMedia('(max-width:1366px)').matches);
-            if (!compactBattleLayout?.isConnected || !left || stacked) {
-                right.style.removeProperty('height');
-                right.style.removeProperty('min-height');
-                return;
-            }
-            // offsetHeight measures the full player panel border box without transient transforms.
-            const targetHeight = left.offsetHeight || Math.ceil(left.getBoundingClientRect().height);
-            if (targetHeight > 0 && right.style.getPropertyValue('height') !== `${targetHeight}px`)
-                right.style.setProperty('height', `${targetHeight}px`, 'important');
-            if (targetHeight > 0 && right.style.getPropertyValue('min-height') !== `${targetHeight}px`)
-                right.style.setProperty('min-height', `${targetHeight}px`, 'important');
+            // Let the parent CSS grid stretch both columns naturally; avoid JS resize feedback in Firefox.
+            right.style.removeProperty('height');
+            right.style.removeProperty('min-height');
         }
         function syncCompactBattleLayout() {
             if (!compactBattleLayout) {
