@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.218
+// @version      1.6.219
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1079,6 +1079,7 @@
         style.textContent = `
             .hv-compact-battle-layout{position:relative!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(min(340px,36%),36%) minmax(0,1fr);gap:5px;align-items:start;width:calc(100% - 10px)!important;max-width:calc(100% - 10px)!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 5px!important}
             .hv-completion-after-battle{grid-column:1/-1!important;grid-row:auto!important;position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:6px 0 0!important;align-self:start!important}
+            .hv-completion-under-toolbar{display:block!important;grid-column:auto!important;grid-row:auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin:0 0 6px!important;position:relative!important;inset:auto!important;float:none!important;align-self:start!important}
             .hv-completion-dock-empty{display:none!important}
             .hv-hit-feedback-controls{position:relative!important}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#ffd8a8;font-weight:700;text-shadow:0 1px 3px #000}
@@ -1673,7 +1674,7 @@
                 if (completionNextSibling?.parentElement === completionHome) completionHome.insertBefore(dock, completionNextSibling);
                 else completionHome.append(dock);
             }
-            dock?.classList.remove('hv-completion-after-battle', 'hv-completion-dock-empty');
+            dock?.classList.remove('hv-completion-after-battle', 'hv-completion-under-toolbar', 'hv-completion-dock-empty');
             document.getElementById('pane_completion')?.classList.remove('hv-completion-empty');
             completionDockNode = completionHome = completionNextSibling = undefined;
             setCompletionScaffoldHidden(null, false);
@@ -1690,16 +1691,29 @@
                 completionHome = dock.parentElement;
                 completionNextSibling = dock.nextSibling;
             }
-            const host = compactBattleLayout?.isConnected ? compactBattleLayout : document.getElementById('mainpane');
-            const directBattlePanels = host ? [...host.children].filter(child => child.matches('#battle_left,#battle_right')) : [];
-            const followsBattlePanels = directBattlePanels.every(panel =>
-                Boolean(panel.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING));
-            if (host && (dock.parentElement !== host || !followsBattlePanels)) {
-                const oldParent = dock.parentElement;
-                host.append(dock);
-                if (oldParent && oldParent !== host) setCompletionScaffoldHidden(oldParent, true);
+            const toolbar = hitControls?.isConnected ? hitControls : document.querySelector('#battle_right > .hv-hit-feedback-controls');
+            const toolbarHost = toolbar?.parentElement;
+            if (toolbar && toolbarHost) {
+                if (dock.parentElement !== toolbarHost || toolbar.nextElementSibling !== dock) {
+                    const oldParent = dock.parentElement;
+                    toolbar.after(dock);
+                    if (oldParent && oldParent !== toolbarHost) setCompletionScaffoldHidden(oldParent, true);
+                }
+                dock.classList.add('hv-completion-under-toolbar');
+                dock.classList.remove('hv-completion-after-battle');
+            } else {
+                const host = compactBattleLayout?.isConnected ? compactBattleLayout : document.getElementById('mainpane');
+                const directBattlePanels = host ? [...host.children].filter(child => child.matches('#battle_left,#battle_right')) : [];
+                const followsBattlePanels = directBattlePanels.every(panel =>
+                    Boolean(panel.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING));
+                if (host && (dock.parentElement !== host || !followsBattlePanels)) {
+                    const oldParent = dock.parentElement;
+                    host.append(dock);
+                    if (oldParent && oldParent !== host) setCompletionScaffoldHidden(oldParent, true);
+                }
+                dock.classList.add('hv-completion-after-battle');
+                dock.classList.remove('hv-completion-under-toolbar');
             }
-            dock.classList.add('hv-completion-after-battle');
             dock.classList.toggle('hv-completion-dock-empty', !hasContent);
             pane.classList.toggle('hv-completion-empty', !hasContent);
             if (hasContent) pane.classList.remove('hv-completion-user-open', 'hv-completion-collapsed');
