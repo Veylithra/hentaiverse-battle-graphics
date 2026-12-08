@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.233
+// @version      1.6.236
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -1086,10 +1086,10 @@
             .hv-hit-feedback-controls{position:relative!important}
             .hv-hit-feedback-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#ffd8a8;font-weight:700;text-shadow:0 1px 3px #000}
             body.hv-simple-battle #mainpane{position:relative!important;inset:auto!important;box-sizing:border-box!important;width:var(--hv-page-width,100vw)!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding-top:0!important}
-            html.hv-mobile-battle-width,html.hv-mobile-battle-width body{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
-            html.hv-mobile-battle-width body{overflow-x:hidden!important}
+            html.hv-mobile-battle-width body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
+            html.hv-mobile-battle-width body.hv-simple-battle{overflow-x:hidden!important}
             body.hv-simple-battle{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}
-            html.hv-mobile-battle-width #mainpane{box-sizing:border-box!important;width:100vw!important;max-width:100vw!important;min-width:100vw!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+            html.hv-mobile-battle-width body.hv-simple-battle #mainpane{box-sizing:border-box!important;width:100vw!important;max-width:100vw!important;min-width:100vw!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
             html.hv-mobile-battle-width .hv-compact-battle-layout{width:100vw!important;max-width:100vw!important;min-width:0!important;margin:0!important;padding:0!important}
             .hv-battle-area-resize-handle{position:absolute!important;right:0!important;bottom:0!important;pointer-events:auto!important;z-index:2147483000!important;display:grid!important;place-items:center;width:22px!important;height:22px!important;padding:0!important;border:1px solid #d8bd83!important;border-radius:5px 0 5px 0!important;background:#211d28!important;color:#f5d894!important;font:16px/1 system-ui,sans-serif!important;cursor:ew-resize!important;touch-action:none!important;user-select:none!important;box-shadow:0 1px 5px #0009!important}
             .hv-battle-area-resize-handle:hover{background:#483b2d!important;color:#fff1c3!important}
@@ -1106,12 +1106,12 @@
                 .hv-compact-battle-layout.hv-placement-right > #battle_left{grid-column:1!important}
                 .hv-compact-battle-layout.hv-placement-right > #battle_right{grid-column:2!important}
             }
-            .hv-battle-grid{container-type:inline-size;--hv-monster-gap:6px;--hv-monster-columns:3;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));gap:var(--hv-monster-gap);align-content:start;align-items:start;flex:1 1 auto;min-width:0;min-height:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
+            .hv-battle-grid{container-type:inline-size;--hv-monster-gap:6px;--hv-monster-columns:3;--hv-monster-fill-rows:1;display:grid!important;grid-template-columns:repeat(var(--hv-monster-columns),minmax(0,1fr));grid-template-rows:auto repeat(var(--hv-monster-fill-rows),minmax(clamp(104px,16cqw,132px),1fr));gap:var(--hv-monster-gap);align-content:stretch;align-items:stretch;flex:1 1 auto;min-width:0;min-height:0;overflow:visible!important;background:linear-gradient(180deg,#24211e 0%,#171923 100%)!important;border-radius:10px}
             .hv-battle-grid> :not(.btm1,#ctrl-widget,.jpx-control-widget){grid-column:1/-1;order:1}
             .hv-battle-grid>.hv-battle-card{grid-column:var(--hv-monster-column,auto);grid-row:var(--hv-monster-row,auto)}
-            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
-            .hv-battle-grid>.hv-jpx-slot-12{order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;min-height:118px!important;min-height:clamp(104px,16cqw,132px)!important;max-height:118px!important;max-height:clamp(104px,16cqw,132px)!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
-            .hv-battle-grid>.hv-jpx-grid-spacer{order:0!important;box-sizing:border-box!important;min-width:0!important;height:118px!important;height:clamp(104px,16cqw,132px)!important;visibility:hidden!important;pointer-events:none!important}
+            .hv-battle-grid>.hv-battle-card{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:auto!important;min-width:0!important;height:100%!important;min-height:clamp(104px,16cqw,132px)!important;margin:0!important;border:1px solid #535267!important;border-radius:10px;background:#121524!important;isolation:isolate;overflow:visible!important;box-shadow:inset 0 1px #ffffff16,0 3px 10px #05071188}
+            .hv-battle-grid>.hv-jpx-slot-12{order:0!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:100%!important;min-height:clamp(104px,16cqw,132px)!important;max-height:none!important;overflow:hidden!important;border:1px solid #535267!important;border-radius:10px!important;background:#171827!important;z-index:30!important}
+            .hv-battle-grid>.hv-jpx-grid-spacer{order:0!important;box-sizing:border-box!important;min-width:0!important;height:100%!important;min-height:clamp(104px,16cqw,132px)!important;visibility:hidden!important;pointer-events:none!important}
             .hv-jpx-slot-12>#ctrl-widget,.hv-jpx-slot-12>.jpx-control-widget{position:relative!important;inset:auto!important;float:none!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;transform:none!important;overflow:auto!important}
             .hv-jpx-slot-12 .jpx-control-widget{position:static!important;inset:auto!important;float:none!important;box-sizing:border-box!important;max-width:100%!important}
             .hv-monster-effect-layer{position:absolute;inset:0;z-index:240;overflow:visible;pointer-events:none;contain:layout style}
@@ -1430,10 +1430,22 @@
         let battleAreaResizeHandle;
         function syncBattlePanelHeight() {
             const right = document.getElementById('battle_right');
+            const left = document.getElementById('battle_left');
             if (!right) return;
-            // Let the parent CSS grid stretch both columns naturally; avoid JS resize feedback in Firefox.
-            right.style.removeProperty('height');
-            right.style.removeProperty('min-height');
+            const stacked = battlePlacement === 'below' ||
+                (battlePlacement === 'auto' && window.matchMedia('(max-width:1366px)').matches);
+            if (!compactBattleLayout?.isConnected || !left || stacked) {
+                right.style.removeProperty('height');
+                right.style.removeProperty('min-height');
+                return;
+            }
+            // Sample once during the existing layout refresh; no observer or polling loop.
+            const targetHeight = left.offsetHeight || Math.ceil(left.getBoundingClientRect().height);
+            const height = `${targetHeight}px`;
+            if (targetHeight > 0 && right.style.getPropertyValue('height') !== height)
+                right.style.setProperty('height', height, 'important');
+            if (targetHeight > 0 && right.style.getPropertyValue('min-height') !== height)
+                right.style.setProperty('min-height', height, 'important');
         }
         function syncCompactBattleLayout() {
             if (!compactBattleLayout) {
@@ -3228,6 +3240,8 @@ if (playerActed && !battleVisualsPaused) playCompactAttack();
             if (parent.style.getPropertyValue('grid-template-columns') !== fixedGridColumns || parent.style.getPropertyPriority('grid-template-columns') !== 'important')
                 parent.style.setProperty('grid-template-columns', fixedGridColumns, 'important');
             syncJpxWidgetPin(parent);
+            const lastGridRow = jpxSlot12?.isConnected ? 2 + Math.floor(cardCount / columns) : 1 + Math.ceil(cardCount / columns);
+            parent.style.setProperty('--hv-monster-fill-rows', String(Math.max(1, lastGridRow - 1)));
             for (const [card, face] of cards) {
                 if (card.isConnected) continue;
                 face.root.remove();
