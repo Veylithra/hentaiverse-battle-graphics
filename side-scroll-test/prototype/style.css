@@ -12,4 +12,24 @@
 @media(max-width:760px){:root{--dock-height:185px}.topbar{padding:0 11px}.brand{font-size:12px;gap:6px}.prototype-tag{font-size:8px;padding:2px 5px}.encounter-state{gap:5px;font-size:10px}.encounter-state b{margin-left:2px;font-size:9px}.settings-button{padding:5px 7px;font-size:11px}.stage-heading{left:15px;top:14px}.stage-hint{right:12px;top:13px;max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;padding:6px 8px}.ruin{width:24%;border-inline-width:10px}.hero-unit{left:17%;width:25vw;height:clamp(205px,40vh,320px)}.enemy{width:clamp(92px,22vw,132px);height:clamp(195px,37vh,290px)}.enemy--named{left:61%!important}.enemy--normal{left:84%!important}.portrait-bubble{width:54px;height:78px}.enemy-name{top:-5%}.enemy-name b{font-size:10px}.enemy-hp{top:8%;height:10px}.stage-bottom-label{display:none}.bottom-ui{padding:7px 9px calc(7px + var(--safe-bottom));grid-template-rows:54px minmax(0,1fr);gap:7px}.resource-strip{grid-template-columns:repeat(3,minmax(0,1fr)) 92px;gap:5px}.resource-card{padding:5px 7px}.resource-title{font-size:9px}.resource-track{height:4px}.drawer-toggle{height:34px;gap:4px;font-size:9px}.action-bar{grid-template-columns:repeat(6,minmax(0,1fr)) 42px;gap:4px}.action-button{flex-direction:column;gap:1px;font-size:9px;border-radius:7px}.action-icon{font-size:13px}.log-button{font-size:9px}.detail-drawer{left:9px;width:min(400px,calc(100vw - 18px));bottom:calc(100% + 7px);padding:11px}.toast{bottom:calc(var(--dock-height) + 10px + var(--safe-bottom))}.modal-backdrop{inset:48px 0 var(--dock-height)}}
 @media(max-width:420px){:root{--dock-height:176px}.topbar{grid-template-columns:1fr auto;padding:0 8px}.encounter-state{justify-self:end}.encounter-state b{display:none}.settings-button{display:none}.hero-unit{left:13%;height:35vh;min-height:185px}.enemy--named{left:58%!important}.enemy--normal{left:83%!important}.enemy--normal .enemy-name,.enemy--normal .enemy-hp{display:none}.resource-strip{grid-template-columns:repeat(3,minmax(0,1fr)) 78px;gap:4px}.resource-title{font-size:8px}.resource-title b{font-size:9px}.drawer-toggle{font-size:8px}.action-bar{grid-template-columns:repeat(6,minmax(0,1fr)) 37px;gap:3px}.action-button{font-size:8px}.action-icon{font-size:12px}.bottom-ui{padding-inline:6px}.stage-hint{font-size:8px;max-width:47%}.stage-heading b{font-size:12px}.detail-cell{padding:7px}.drawer-grid{gap:5px}.drawer-actions .quiet-button{padding:6px 7px}}
 @media(max-height:620px) and (min-width:761px){:root{--dock-height:150px}.hero-unit,.enemy{height:38vh}.stage-hint{top:12px}.stage-heading{top:12px}.bottom-ui{grid-template-rows:50px minmax(0,1fr);gap:5px;padding-top:6px}}
+
+.hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform:scaleX(-1);filter:drop-shadow(0 6px 15px #090b12)}
+.state-dot--waiting{background:#dba34c;box-shadow:0 0 9px #dba34c}
+.app.is-live .hero-sprite{width:100%;height:100%}
+.app.is-live .hero-sprite>*:not(.hero-art){display:none}
+.app.is-live .hero-art:not([hidden]){display:block}
+.app.is-live .enemy{left:var(--spawn-x,92%);animation:enemyApproach var(--approach-time,18s) linear forwards;animation-delay:var(--approach-delay,0s);animation-play-state:running}
+.app.is-live.player-turn .enemy{animation-play-state:paused}
+.app.is-live .enemy--normal{transform:translateX(-50%);opacity:1;filter:none}
+.app.is-live .enemy.dead{pointer-events:none}
+.app.is-live .action-bar{display:none}
+.app.is-live .settings-button{visibility:hidden}
+.app.is-live .bottom-ui{grid-template-rows:58px}
+.app.is-live .detail-cell:nth-child(3){grid-column:span 2}
+.app.is-live .detail-cell:nth-child(4){display:none}
+.app.is-live #result-preview{display:none}
+.app.is-live .stage-hint{color:#bfe9cc}
+@keyframes enemyApproach{from{left:var(--spawn-x,92%)}to{left:var(--approach-end,52%)}}
+@keyframes heroRecoil{0%,100%{transform:translateX(0)}35%{transform:translateX(-11px)}70%{transform:translateX(4px)}}
+.app.is-live .hero-unit.hit .hero-sprite{animation:heroRecoil .32s ease-out 1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
