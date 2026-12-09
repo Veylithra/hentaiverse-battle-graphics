@@ -2,12 +2,17 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = '1.6.255'
+$version = '1.6.256'
 $zipPath = Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip"
 if (Test-Path -LiteralPath $zipPath) { throw "Release archive already exists: $zipPath" }
 
 $guide = @'
-헨버스 전투 그래픽 1.6.255 - 실제 몬스터 아트 횡스크롤 전투
+헨버스 전투 그래픽 1.6.256 - 성능 최적화
+
+1.6.256 변경
+- 횡스크롤 화면에 같은 전투 상태를 0.5초마다 다시 보내지 않고, 바뀐 경우에만 보냅니다.
+- 매크로 확인(포니) 알림 검사를 가볍게 바꿔 전투 중 화면 계산 부담을 줄였습니다.
+- 내장 PNG 그림 22개를 화질 손실 없는 WebP로 바꿔 스크립트 크기를 약 8% 줄였습니다.
 
 기능
 - 본서버와 이세계의 실시간 전투 상태를 횡스크롤 화면에 표시합니다.
