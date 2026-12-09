@@ -2,16 +2,18 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = '1.6.253'
+$version = '1.6.254'
 $zipPath = Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip"
 if (Test-Path -LiteralPath $zipPath) { throw "Release archive already exists: $zipPath" }
 
 $guide = @'
-헨버스 전투 그래픽 1.6.253 - 횡스크롤 모드 유지
+헨버스 전투 그래픽 1.6.254 - 원본 JPX 상단 고정 횡스크롤 전투
 
 기능
 - 본서버와 이세계의 실시간 전투 상태를 횡스크롤 화면에 표시합니다.
-- 현재 몬스터 이름, 체력, 분류, 라운드, 캐릭터 그림, 전투 로그의 행동과 피해량을 반영합니다.
+- 원본 핸버스 전투 카드와 로그에서 몬스터 이름·체력·슬롯·분류·라운드와 행동을 읽습니다.
+- 횡스크롤 모드에서는 원래 핸버스 JPX 조작부를 화면 최상단에 두고 횡스크롤 전투만 표시합니다.
+- 플레이어 캐릭터는 오른쪽을 바라보며, 캐릭터 그림은 표시용으로만 사용합니다.
 - 우리 턴(Ready)에는 몬스터 접근을 멈추고, 턴이 끝나면 다시 천천히 다가옵니다.
 - 몬스터 걷기 그림은 임시 실루엣이고 초상은 설치된 몬스터 아트를 사용합니다.
 

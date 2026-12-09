@@ -18,6 +18,7 @@
 .app.is-live .hero-sprite{width:100%;height:100%}
 .app.is-live .hero-sprite>*:not(.hero-art){display:none}
 .app.is-live .hero-art:not([hidden]){display:block}
+.app.is-live .hero-art{transform:scaleX(-1);transform-origin:center bottom}
 .app.is-live .enemy{left:var(--spawn-x,92%);animation:enemyApproach var(--approach-time,18s) linear forwards;animation-delay:var(--approach-delay,0s);animation-play-state:running}
 .app.is-live.player-turn .enemy{animation-play-state:paused}
 .app.is-live .enemy--normal{transform:translateX(-50%);opacity:1;filter:none}
