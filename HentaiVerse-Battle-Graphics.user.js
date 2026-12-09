@@ -2,7 +2,7 @@
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.252
+// @version      1.6.253
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
@@ -388,6 +388,8 @@
     const defaultAvatarHealthThreshold = 70;
     const defaultAvatar = 'saint';
     let sideScrollFrame;
+    let sideScrollOverlayClose;
+    let sideScrollDismissedForPage = false;
     const sideScrollPortraitSources = new Map();
     let sideScrollLatestState;
     function postSideScrollMessage(type, payload = {}) {
@@ -455,6 +457,8 @@
         });
         const close = () => {
             window.removeEventListener('message', onMessage);
+            if (sideScrollOverlayClose === close) sideScrollOverlayClose = undefined;
+            sideScrollDismissedForPage = true;
             sideScrollFrame = undefined;
             sideScrollLatestState = undefined;
             sideScrollPortraitSources.clear();
@@ -466,6 +470,7 @@
             if (event.data?.type === 'hv-side-scroll:ready' && sideScrollLatestState) postSideScrollMessage('state', sideScrollLatestState);
         };
         sideScrollFrame = frame;
+        sideScrollOverlayClose = close;
         sideScrollPortraitSources.clear();
         closeButton.addEventListener('click', close);
         window.addEventListener('message', onMessage);
@@ -525,6 +530,8 @@
             writeStoredValue(realmPreferenceKey(key), value);
         }
         const preference = 'hv-korean-battle-graphics';
+        const sideScrollModePreference = 'hv-side-scroll-mode-v1';
+        let sideScrollModeEnabled = readStoredValue(sideScrollModePreference) === 'on';
         const hitSoundPreference = 'hv-combat-hit-sound';
         const hitEffectPreference = 'hv-combat-hit-effect';
         const hitShakePreference = 'hv-combat-hit-shake-v1';
@@ -2738,6 +2745,9 @@
                 playerArt:avatarContainer?.querySelector('img')?.currentSrc || avatarContainer?.querySelector('img')?.src || '',
                 round:shownRound || 0, total:shownTotal || 0,
             });
+            const battleAvailable = Boolean(document.querySelector('#battle_right .btm1[id^="mkey_"]') || document.querySelector('#pane_completion')?.getClientRects().length);
+            if (sideScrollModeEnabled && !sideScrollDismissedForPage && !sideScrollFrame?.isConnected && battleAvailable)
+                openSideScrollTestOverlay();
             if (!clock) return;
             let branch = clock;
             for (let depth = 0; depth < 6; depth++) {
@@ -2801,10 +2811,24 @@
             const sideScrollTestButton = document.createElement('button');
             sideScrollTestButton.type = 'button';
             sideScrollTestButton.className = 'hv-side-scroll-test-launch';
-            sideScrollTestButton.textContent = isKorean ? '횡스크롤 전투 (실시간)' : 'Side-scroll battle (live)';
+            const updateSideScrollButton = () => {
+                sideScrollTestButton.textContent = isKorean
+                    ? (sideScrollModeEnabled ? '횡스크롤 모드 끄기' : '횡스크롤 모드 켜기')
+                    : (sideScrollModeEnabled ? 'Disable side-scroll mode' : 'Enable side-scroll mode');
+                sideScrollTestButton.setAttribute('aria-pressed', String(sideScrollModeEnabled));
+                sideScrollTestButton.title = isKorean
+                    ? (sideScrollModeEnabled ? '선택됨: 다음 전투에서도 자동으로 횡스크롤 화면을 엽니다' : '선택하면 다음 전투에서도 횡스크롤 화면을 유지합니다')
+                    : (sideScrollModeEnabled ? 'Selected: opens the side-scroll view in future battles' : 'Enable to keep the side-scroll view for future battles');
+            };
+            updateSideScrollButton();
             sideScrollTestButton.addEventListener('click', () => {
                 settings.open = false;
-                openSideScrollTestOverlay();
+                sideScrollModeEnabled = !sideScrollModeEnabled;
+                writeStoredValue(sideScrollModePreference, sideScrollModeEnabled ? 'on' : 'off');
+                sideScrollDismissedForPage = false;
+                updateSideScrollButton();
+                if (sideScrollModeEnabled) openSideScrollTestOverlay();
+                else sideScrollOverlayClose?.();
             });
             settingsPanel.append(sideScrollTestButton);
             const placementRow = document.createElement('label');
