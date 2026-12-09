@@ -133,6 +133,9 @@ function createLiveEnemy(monster, index) {
   hp.append(fill, value);
   const shadow = document.createElement('div'); shadow.className = 'enemy-shadow';
   const sprite = document.createElement('div'); sprite.className = 'enemy-sprite';
+  const artwork = document.createElement('img'); artwork.className = 'enemy-art'; artwork.alt = '';
+  artwork.decoding = 'async';
+  sprite.append(artwork);
   const impact = document.createElement('div'); impact.className = 'impact-ring';
   enemy.append(portrait, name, hp, shadow, sprite, impact);
   updateLiveEnemy(enemy, monster, index, true);
@@ -152,13 +155,24 @@ function updateLiveEnemy(enemy, monster, index, resetMotion = false) {
   const portrait = enemy.querySelector('.portrait-bubble img');
   if (monster.portrait && portrait.src !== monster.portrait) portrait.src = monster.portrait;
   else if (!portrait.src) portrait.src = '../assets/placeholders/monster-portrait-pixel-tall.svg';
+  const artwork = enemy.querySelector('.enemy-art');
+  if (monster.portrait) {
+    if (artwork.getAttribute('src') !== monster.portrait) artwork.src = monster.portrait;
+    artwork.hidden = false;
+  } else {
+    artwork.removeAttribute('src');
+    artwork.hidden = true;
+  }
   const hp = Number.isFinite(monster.hp) ? Math.max(0, Math.min(100, monster.hp)) : null;
   const fill = enemy.querySelector('.hp-fill');
   const value = enemy.querySelector('.enemy-hp span');
   fill.style.width = `${hp ?? 100}%`;
   value.textContent = hp === null ? 'HP —' : `HP ${hp}%`;
+  enemy.classList.toggle('enemy--hp-warning', hp !== null && hp <= 50 && hp > 30);
+  enemy.classList.toggle('enemy--hp-critical', hp !== null && hp <= 30);
+  enemy.classList.toggle('dead', Boolean(monster.defeated) || hp === 0);
   enemy.style.setProperty('--spawn-x', `${Math.min(98, 74 + index * 5)}%`);
-  enemy.style.setProperty('--approach-end', `${Math.min(88, 52 + index * 5)}%`);
+  enemy.style.setProperty('--approach-end', `${Math.min(78, 42 + index * 5)}%`);
   enemy.style.setProperty('--approach-delay', `${Math.min(index * 0.16, 1.2)}s`);
   const signature = `${monster.name}|${monster.rarity}`;
   if (resetMotion || enemy.dataset.signature !== signature) {

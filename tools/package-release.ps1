@@ -2,12 +2,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = '1.6.254'
+$version = '1.6.255'
 $zipPath = Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip"
 if (Test-Path -LiteralPath $zipPath) { throw "Release archive already exists: $zipPath" }
 
 $guide = @'
-헨버스 전투 그래픽 1.6.254 - 원본 JPX 상단 고정 횡스크롤 전투
+헨버스 전투 그래픽 1.6.255 - 실제 몬스터 아트 횡스크롤 전투
 
 기능
 - 본서버와 이세계의 실시간 전투 상태를 횡스크롤 화면에 표시합니다.
@@ -15,7 +15,9 @@ $guide = @'
 - 횡스크롤 모드에서는 원래 핸버스 JPX 조작부를 화면 최상단에 두고 횡스크롤 전투만 표시합니다.
 - 플레이어 캐릭터는 오른쪽을 바라보며, 캐릭터 그림은 표시용으로만 사용합니다.
 - 우리 턴(Ready)에는 몬스터 접근을 멈추고, 턴이 끝나면 다시 천천히 다가옵니다.
-- 몬스터 걷기 그림은 임시 실루엣이고 초상은 설치된 몬스터 아트를 사용합니다.
+- 횡스크롤 전장에는 실제 전투 카드의 몬스터 아트를 캐릭터 높이에 맞춰 표시합니다.
+- 몬스터는 오른쪽에서 왼쪽을 향해 다가오며, 멀리서는 어둡고 가까워질수록 원래 색으로 밝아집니다.
+- 실제 체력이 50% 이하이면 노란색, 30% 이하이면 빨간색 오버레이를 적용합니다.
 
 설치 및 실행
 1. ZIP을 풀고 '헨버스 전투 그래픽 - HentaiVerse-Battle-Graphics.user.js' 파일을 엽니다.
