@@ -8,9 +8,9 @@ Tampermonkey 사용자 스크립트로 HentaiVerse 전투 화면에 캐릭터·�
 
 | 미리보기 | 스타일 | 구성 | 안내 |
 |---|---|---|---|
-| <a href="optional-packs/캐릭터_핸로롱/README.md"><img src="optional-packs/previews/캐릭터_핸로롱_10직업_1프레임.png" width="180" alt="핸로롱 10직업 미리보기"></a> | [핸로롱](optional-packs/캐릭터_핸로롱/README.md) | 기본 포함 · 4프레임 | [팩 안내](optional-packs/캐릭터_핸로롱/README.md) |
-| <a href="optional-packs/캐릭터_모브/README.md"><img src="optional-packs/previews/캐릭터_모브_10직업_1프레임.png" width="180" alt="모브 10직업 미리보기"></a> | [모브](optional-packs/캐릭터_모브/README.md) | 기본 포함 · 7프레임 | [팩 안내](optional-packs/캐릭터_모브/README.md) |
-| <a href="optional-packs/캐릭터_JRPG/README.md"><img src="optional-packs/previews/캐릭터_JRPG_10직업_1프레임.png" width="180" alt="JRPG 10직업 미리보기"></a> | [JRPG](optional-packs/캐릭터_JRPG/README.md) | 선택 설치 · 7프레임 | [팩 안내](optional-packs/캐릭터_JRPG/README.md) |
+| <a href="optional-packs/캐릭터_핸로롱/README.md"><img src="optional-packs/previews/캐릭터_핸로롱_10직업_1프레임.png" width="180" alt="핸로롱 10직업 미리보기"></a> | [핸로롱](optional-packs/캐릭터_핸로롱/README.md) | 기본 포함 · 3프레임 | [팩 안내](optional-packs/캐릭터_핸로롱/README.md) |
+| <a href="optional-packs/캐릭터_모브/README.md"><img src="optional-packs/previews/캐릭터_모브_10직업_1프레임.png" width="180" alt="모브 10직업 미리보기"></a> | [모브](optional-packs/캐릭터_모브/README.md) | 기본 포함 · 6프레임 | [팩 안내](optional-packs/캐릭터_모브/README.md) |
+| <a href="optional-packs/캐릭터_JRPG/README.md"><img src="optional-packs/previews/캐릭터_JRPG_10직업_1프레임.png" width="180" alt="JRPG 10직업 미리보기"></a> | [JRPG](optional-packs/캐릭터_JRPG/README.md) | 선택 설치 · 6프레임 | [팩 안내](optional-packs/캐릭터_JRPG/README.md) |
 
 ## 설치
 

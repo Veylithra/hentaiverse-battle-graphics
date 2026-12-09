@@ -5,7 +5,7 @@
     "캐릭터": {
       "runtimeType": "character",
       "field": "frames",
-      "requiredFrames": 7,
+      "requiredFrames": 6,
       "jobKeys": [
         "saint",
         "dark-witch",
@@ -19,19 +19,18 @@
         "mace-warrior"
       ],
       "legacyFrameCounts": [
-        4,
-        6
+        3,
+        4
       ],
       "frameOrder": [
         "idle-1",
         "idle-2",
-        "attack-or-skill-1",
-        "attack-or-skill-2",
+        "attack-or-skill",
+        "hit",
         "wounded-1",
-        "wounded-2",
-        "hit"
+        "wounded-2"
       ],
-      "hitFallback": "frame-2-if-frame-7-is-missing"
+      "hitFallback": "frame-2-if-frame-4-is-missing"
     },
     "일반": {
       "runtimeType": "monster-normal",
