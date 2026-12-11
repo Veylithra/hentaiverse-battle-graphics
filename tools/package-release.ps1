@@ -4,12 +4,16 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = '1.6.258'
+$version = '1.6.259'
 $zipPath = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip" }
 if (Test-Path -LiteralPath $zipPath) { throw "Release archive already exists: $zipPath" }
 
 $guide = @'
-헨버스 전투 그래픽 1.6.258 - 다국어 설정 추가
+헨버스 전투 그래픽 1.6.259 - JPX 언어팩 직업 인식
+
+1.6.259 변경
+- JPX를 한국어·중국어(간체·번체)·일본어 언어팩으로 써도 전투 스타일 줄(전투 스타일·战斗风格·戰鬥風格·戦闘スタイル)을 읽어 캐릭터 직업을 자동으로 고릅니다.
+- JPX 컨트롤 위젯(#ctrl-widget)에서 전투 스타일을 줄 단위로 바로 읽습니다.
 
 1.6.258 변경
 - 한국어, 영어, 일본어, 중국어 간체·번체 UI를 지원합니다.

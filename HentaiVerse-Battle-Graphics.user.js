@@ -5,7 +5,7 @@
 // @name:zh-CN   HentaiVerse 战斗图形
 // @name:zh-TW   HentaiVerse 戰鬥圖形
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.258
+// @version      1.6.259
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @description:ja HentaiVerseの戦闘画面にモンスターカード、ダメージ表示、ラウンド表示を追加します。
@@ -654,7 +654,8 @@
         let legacyStyleRow;
         let lastStyleSearch = -Infinity;
         const jpxStyleRow = '[data-row-id="battleStyle"]';
-        const visibleStyle = /(?:(?:Battle|Fighting)\s*style|전투\s*(?:스타일|방식))\s*[:：]\s*([^\r\n]+)/i;
+        // 1.6.259: JPX 언어팩(중국어·일본어) 표기도 인정
+        const visibleStyle = /(?:(?:Battle|Fighting)\s*style|전투\s*(?:스타일|방식)|(?:战斗|戰鬥)\s*(?:风格|風格|方式|模式|样式|樣式)|戦闘\s*(?:スタイル|方式)|バトル\s*スタイル)\s*[:：]\s*([^\r\n]+)/i;
         const weaponKey = `hv-graphics-weapon:${settingsRealm}`;
         function readScenePreference() {
             const candidates = [];
@@ -802,18 +803,24 @@
             const row = document.querySelector(jpxStyleRow) ?? document.querySelector('[data-row-id=\"battleMode\"]') ??
                 [...document.querySelectorAll('.jpx-widget-info-row')].find(item =>
                     /^(?:(?:battle|fighting)\s*)?style$/i.test(item.querySelector('.jpx-widget-info-label')?.textContent.trim() ?? '') ||
-                    /전투\s*(?:스타일|방식)/i.test(item.querySelector('.jpx-widget-info-label')?.textContent ?? item.textContent));
+                    /(?:Battle|Fighting)\s*style|전투\s*(?:스타일|방식)|(?:战斗|戰鬥)\s*(?:风格|風格|方式|模式|样式|樣式)|戦闘\s*(?:スタイル|方式)|バトル\s*スタイル/i.test(item.querySelector('.jpx-widget-info-label')?.textContent ?? item.textContent));
             if (row) {
                 const value = row.querySelector('.jpx-widget-info-value')?.textContent.trim();
                 if (value) return value;
                 const text = visibleStyle.exec(row.textContent)?.[1]?.trim();
                 if (text) return text;
             }
+            // 1.6.259: JPX 컨트롤 위젯(#ctrl-widget)은 여러 줄이 한 글 덩어리라 줄 단위로 바로 읽는다(언어팩 포함)
+            const ctrl = document.querySelector('#ctrl-widget');
+            if (ctrl) {
+                const text = visibleStyle.exec(ctrl.innerText || ctrl.textContent || '')?.[1]?.trim();
+                if (text && text !== '-') return text;
+            }
             if (!legacyStyleRow?.isConnected && performance.now() - lastStyleSearch >= 1000) {
                 lastStyleSearch = performance.now();
                 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                 for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                    if (!/^(?:(?:Battle|Fighting)\s*style|전투\s*(?:스타일|방식))\s*[:：]/i.test(node.data.trim())) continue;
+                    if (!/^(?:(?:Battle|Fighting)\s*style|전투\s*(?:스타일|방식)|(?:战斗|戰鬥)\s*(?:风格|風格|方式|模式|样式|樣式)|戦闘\s*(?:スタイル|方式)|バトル\s*スタイル)\s*[:：]/i.test(node.data.trim())) continue;
                     if (node.parentElement?.closest('#textlog, script, style')) continue;
                     const candidates = [node.parentElement, node.parentElement?.parentElement];
                     legacyStyleRow = candidates.find(candidate =>
@@ -843,7 +850,7 @@
             const normalized = String(style)
                 .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
                 .replace(/[_-]+/g, ' ')
-                .replace(/[^a-z0-9가-힣]+/gi, ' ')
+                .replace(/[^a-z0-9가-힣\u3040-\u30ff\u4e00-\u9fff]+/gi, ' ')
                 .trim().toLowerCase().replace(/\s+/g, ' ')
                 .replace(/\b(?:general|arena|encounter|colosseum|battle\s*1000|item|tower|grindfest)\b/g, ' ')
                 .trim().replace(/\s+/g, ' ');
@@ -852,24 +859,26 @@
             // Two-handed, Dual wield, Niten Ichiryu, Staff and Unarmed.
             // Element-specific mage labels are mapped when present; generic
             // mage styles use the requested Saint fallback.
-            if (/\b(?:mage|wizard|staff)\b|마법사|스태프|지팡이/i.test(normalized)) {
-                if (/\b(?:holy|divine)\b|신성|성속성|성스러운/i.test(normalized)) return 'saint';
-                if (/\b(?:dark|darkness|shadow)\b|암흑|어둠|흑마법/i.test(normalized)) return 'dark-witch';
-                if (/\b(?:fire|flame|fiery)\b|화염|불속성|[(（]불[)）]/i.test(normalized)) return 'fire-mage';
-                if (/\b(?:electric|electricity|elec|lightning|thunder)\b|전기|전격|번개/i.test(normalized)) return 'lightning-mage';
-                if (/\b(?:wind|air|aero)\b|바람|풍속/i.test(normalized)) return 'wind-mage';
-                if (/\b(?:cold|ice|frost)\b|냉기|얼음|빙결/i.test(normalized)) return 'ice-mage';
+            if (/\b(?:mage|wizard|staff)\b|마법사|스태프|지팡이|法师|法師|魔法|魔導|魔术|魔術|メイジ|法杖|杖/i.test(normalized)) {
+                if (/\b(?:holy|divine)\b|신성|성속성|성스러운|神圣|神聖|圣|聖/i.test(normalized)) return 'saint';
+                if (/\b(?:dark|darkness|shadow)\b|암흑|어둠|흑마법|黑暗|暗黑|暗|闇/i.test(normalized)) return 'dark-witch';
+                if (/\b(?:fire|flame|fiery)\b|화염|불속성|[(（]불[)）]|火|炎/i.test(normalized)) return 'fire-mage';
+                if (/\b(?:electric|electricity|elec|lightning|thunder)\b|전기|전격|번개|雷|电|電/i.test(normalized)) return 'lightning-mage';
+                if (/\b(?:wind|air|aero)\b|바람|풍속|风|風/i.test(normalized)) return 'wind-mage';
+                if (/\b(?:cold|ice|frost)\b|냉기|얼음|빙결|冰|冷|氷/i.test(normalized)) return 'ice-mage';
                 return 'saint';
             }
             if (/^(?:one handed|1h)(?: mage)?$/.test(normalized)) return normalized === 'one handed' ? 'shield-knight' : 'saint';
             if (/^(?:two handed|2h)(?: mage)?$/.test(normalized)) return normalized === 'two handed' ? (readTwoHandedWeapon() || 'saint') : 'saint';
             if (/^(?:dual wield(?:ing)?|dw)(?: mage)?$/.test(normalized)) return normalized === 'dual wield' || normalized === 'dual wielding' ? 'dagger-rogue' : 'saint';
             if (/^(?:niten ichiryu|ni)(?: mage)?$/.test(normalized)) return normalized === 'niten ichiryu' ? 'katana-warrior' : 'saint';
-            if (/\bmace\b|메이스/i.test(normalized)) return 'mace-warrior';
-            if (/\bkatana\b|카타나|이천일류/i.test(normalized)) return 'katana-warrior';
-            if (/\b(?:one handed|1h)\b|\bshield\b|한손|검방/i.test(normalized)) return 'shield-knight';
-            if (/\b(?:two handed|2h)\b|양손/i.test(normalized)) return readTwoHandedWeapon() || 'saint';
-            if (/\bunarmed\b/i.test(normalized)) return 'saint';
+            if (/\bmace\b|메이스|锤|錘|鎚|メイス/i.test(normalized)) return 'mace-warrior';
+            if (/二天一流/.test(normalized)) return 'katana-warrior';
+            if (/二刀|双持|雙持|双刀|雙刀/.test(normalized)) return 'dagger-rogue';
+            if (/\bkatana\b|카타나|이천일류|太刀|刀/i.test(normalized)) return 'katana-warrior';
+            if (/\b(?:one handed|1h)\b|\bshield\b|한손|검방|单手|單手|片手|盾/i.test(normalized)) return 'shield-knight';
+            if (/\b(?:two handed|2h)\b|양손|双手|雙手|両手/i.test(normalized)) return readTwoHandedWeapon() || 'saint';
+            if (/\bunarmed\b|맨손|空手|徒手|素手|无武器|無武器/i.test(normalized)) return 'saint';
         }
 
         function activeAvatarArt() { return compactAvatarArt; }
