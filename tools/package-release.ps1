@@ -1,13 +1,20 @@
+param([string]$OutputPath)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$version = '1.6.257'
-$zipPath = Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip"
+$version = '1.6.258'
+$zipPath = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $dist "헨버스 전투 그래픽 $version 배포.zip" }
 if (Test-Path -LiteralPath $zipPath) { throw "Release archive already exists: $zipPath" }
 
 $guide = @'
-헨버스 전투 그래픽 1.6.257 - 횡스크롤 분리
+헨버스 전투 그래픽 1.6.258 - 다국어 설정 추가
+
+1.6.258 변경
+- 한국어, 영어, 일본어, 중국어 간체·번체 UI를 지원합니다.
+- 전투 화면 설정 메뉴에서 언어를 직접 선택하고 저장할 수 있습니다. 기본값은 브라우저 언어이며, 설정은 본서버와 이세계에서 함께 적용됩니다.
+- JPX 슬롯의 접근성 설명도 선택한 언어로 표시하며, 지원하지 않는 언어 설정값은 시스템 기본값으로 표시합니다.
 
 1.6.257 변경
 - 횡스크롤 전투 화면을 별도 스크립트 '핸버스 횡스크롤'로 분리했습니다. 설정 메뉴의 횡스크롤 모드 버튼이 사라집니다.
@@ -28,12 +35,17 @@ $guide = @'
 3. HentaiVerse 페이지를 새로고침하고 전투에 들어갑니다.
 4. 횡스크롤 화면이 필요하면 '핸버스 횡스크롤' 스크립트를 따로 설치합니다.
 
+언어 설정
+1. 전투 화면의 설정 → 언어에서 한국어, English, 日本語, 简体中文, 繁體中文 중 하나를 고릅니다.
+2. 선택한 언어는 본서버와 이세계에 공통으로 저장됩니다. 시스템 기본값을 고르면 브라우저 언어를 사용합니다.
+3. 변경한 언어는 다음에 직접 페이지를 새로고침하거나 이동할 때 적용됩니다. 언어 선택으로 페이지가 자동 새로고침되지는 않습니다.
+
 지원 범위 및 주의
 - HentaiVerse 본서버와 /isekai/ 페이지에서 동일한 설정 메뉴를 제공합니다.
-- 기존 Tampermonkey userscript가 설치되어 있어야 합니다.
+- 브라우저에 Tampermonkey 확장 프로그램이 설치되어 있어야 합니다.
 - 게임 행동을 직접 실행하거나 게임 데이터를 수정하지 않습니다.
 '@
-$guide = $guide.TrimStart("`r", "`n").Replace("`n", "`r`n")
+$guide = ($guide.TrimStart("`r", "`n") -replace '\r\n?|\n', "`r`n") + "`r`n"
 $guidePath = Join-Path $dist '기능 및 사용법.txt'
 [System.IO.File]::WriteAllText($guidePath, $guide, [System.Text.UTF8Encoding]::new($true))
 
@@ -49,6 +61,7 @@ try {
     $files = @(
         @{ Path = 'HentaiVerse-Battle-Graphics.user.js'; Name = '헨버스 전투 그래픽 - HentaiVerse-Battle-Graphics.user.js' },
         @{ Path = 'README.md'; Name = 'README.md' },
+        @{ Path = 'LICENSE'; Name = 'LICENSE' },
         @{ Path = 'tools/package-release.ps1'; Name = 'tools/package-release.ps1' }
     )
     foreach ($file in $files) {

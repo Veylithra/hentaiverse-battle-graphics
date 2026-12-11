@@ -1,10 +1,16 @@
 // ==UserScript==
 // @name         HentaiVerse Battle Graphics
 // @name:ko      헨버스 전투 그래픽
+// @name:ja      HentaiVerse 戦闘グラフィック
+// @name:zh-CN   HentaiVerse 战斗图形
+// @name:zh-TW   HentaiVerse 戰鬥圖形
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.257
+// @version      1.6.258
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
+// @description:ja HentaiVerseの戦闘画面にモンスターカード、ダメージ表示、ラウンド表示を追加します。
+// @description:zh-CN 为 HentaiVerse 战斗画面添加怪物卡片、伤害数字和回合面板。
+// @description:zh-TW 為 HentaiVerse 戰鬥畫面新增怪物卡片、傷害數字與回合面板。
 // @updateURL    https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
 // @downloadURL  https://raw.githubusercontent.com/Veylithra/hentaiverse-battle-graphics/main/HentaiVerse-Battle-Graphics.user.js
 // @match        https://hentaiverse.org/*
@@ -142,28 +148,50 @@
     installMacroChallengeAlert();
     if (window.self !== window.top) return;
 
-    const isKorean = /^ko(?:-|$)/i.test(navigator.language);
-    const labels = isKorean ? {
-        stamina: '예상 스태미나', unavailable: '확인 불가', staminaDouble: '· 소모 ×2', autoDefault: 'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'모브', versionJRPG:'JRPG',
-        disable: '전투 연출 끄기', enable: '전투 연출 켜기',
-        board: '라운드', showLog: '로그 보기', hideLog: '로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', hitShake:'타격 흔들림', pinJpx:'JPX 우측하단 고정', battlePlacement:'전투 배치', placementAuto:'자동', placementRight:'오른쪽', placementBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.',
-        victory: total => `완주! ${total}라운드 승리`,
-        round: (current, total) => `라운드 · ${current} / ${total}`,
-        monster: '몬스터', health: '체력', mana: '마나', spirit: '스피릿',
-        avatar: '클래스', avatarState: '상태', scene: '배경', dungeon: '던전', forest: '숲', colosseum: '콜로세움', spellcasters: '마법 계열', fighters: '전사 계열',
-        autoAvatar: 'JPX 자동', autoUnknown: '전투 스타일 확인 대기 중',
-        buffs: '활성 효과', commands: ['공격','주문','아이템','스피릿','방어','집중'],
-    } : {
-        stamina: 'Estimated stamina', unavailable: 'unavailable', staminaDouble: '· Cost ×2', autoDefault: 'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
-        disable: 'Disable battle graphics', enable: 'Enable battle graphics',
-        board: 'Round', showLog: 'Show log', hideLog: 'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', hitShake:'Hit shake', pinJpx:'Pin JPX bottom-right', battlePlacement:'Battle layout', placementAuto:'Auto', placementRight:'Right', placementBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.',
-        victory: total => `Victory! ${total} rounds cleared`,
-        round: (current, total) => `Round ${current} / ${total}`,
-        monster: 'Monster', health: 'HP', mana: 'MP', spirit: 'SP',
-        avatar: 'Class', avatarState: 'State', scene: 'Scene', dungeon: 'Dungeon', forest: 'Forest', colosseum: 'Colosseum', spellcasters: 'Spellcasters', fighters: 'Fighters',
-        autoAvatar: 'Auto (JPX)', autoUnknown: 'Waiting for a supported battle style',
-        buffs: 'Active effects', commands: ['Attack','Spells','Items','Spirit','Defend','Focus'],
+    const languagePreferenceKey = 'hv-battle-graphics-language-v1';
+    const supportedLocales = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW'];
+    function getInterfaceLocale() {
+        try {
+            const settings = JSON.parse(localStorage.getItem('hv-battle-graphics-config-v1') || '{}')?.settings;
+            const saved = settings?.[languagePreferenceKey];
+            if (supportedLocales.includes(saved)) return saved;
+        } catch {}
+        const browserLocale = (navigator.language || 'en').toLowerCase();
+        if (browserLocale.startsWith('ko')) return 'ko';
+        if (browserLocale.startsWith('ja')) return 'ja';
+        if (browserLocale.startsWith('zh-tw') || browserLocale.startsWith('zh-hk') || browserLocale.startsWith('zh-mo') || browserLocale.startsWith('zh-hant')) return 'zh-TW';
+        if (browserLocale.startsWith('zh')) return 'zh-CN';
+        return 'en';
+    }
+    const interfaceLocale = getInterfaceLocale();
+    const labelsByLocale = {
+        ko: {
+            language:'언어', languageAuto:'시스템 기본값', languageRestart:'언어 변경은 다음 페이지 새로고침부터 적용됩니다.', jpxSlot:'JPX 오른쪽 아래 슬롯', stamina:'예상 스태미나', unavailable:'확인 불가', staminaDouble:'· 소모 ×2', autoDefault:'JPX 자동 · 성녀 기본', graphicsVersion:'캐릭터', monsterVersion:'몬스터', versionLatest:'최신', versionPixel:'130px', versionCompact:'핸로롱', versionApprentice:'모브', versionJRPG:'JRPG',
+            disable:'전투 연출 끄기', enable:'전투 연출 켜기', board:'라운드', showLog:'로그 보기', hideLog:'로그 접기', soundHits:'효과음', effectHits:'타격 이펙트', hitShake:'타격 흔들림', pinJpx:'JPX 우측하단 고정', battlePlacement:'전투 배치', placementAuto:'자동', placementRight:'오른쪽', placementBelow:'아래', restoreViewDefaults:'리플래쉬', resizeBattleArea:'전투 화면 크기 조절', backupSettings:'설정 백업', restoreSettings:'설정 복원', restoreSettingsConfirm:'현재 설정을 백업 파일의 설정으로 바꾸고 새로고침할까요?', backupFailed:'설정 백업을 만들지 못했습니다.', invalidBackup:'올바른 헨버스 설정 백업 파일이 아닙니다.', quickSkills:'단축 스킬', resourceDetails:'자원 상세', battleLog:'전투 로그', battleMessage:'전투 메시지', consumablesUsed:'이번 라운드에 사용한 소비 아이템', finalRound:number => `마지막 라운드 ${number}`, settings:'설정', stateStandard:'통상', stateNormal:'일반', stateWounded:'상처', hpThreshold:'HP 기준', characterSize:'캐릭터 크기', characterSizeAria:'캐릭터 크기 퍼센트, 25에서 200',
+            victory:total => `완주! ${total}라운드 승리`, round:(current,total) => `라운드 · ${current} / ${total}`, monster:'몬스터', health:'체력', mana:'마나', spirit:'스피릿', avatar:'클래스', avatarState:'상태', scene:'배경', dungeon:'던전', forest:'숲', colosseum:'콜로세움', spellcasters:'마법 계열', fighters:'전사 계열', autoAvatar:'JPX 자동', autoUnknown:'전투 스타일 확인 대기 중', buffs:'활성 효과', commands:['공격','주문','아이템','스피릿','방어','집중'], jobs:['성녀','암흑 마녀','불 마법사','전기 마법사','얼음 마법사','바람 마법사','검방 전사','양손 카타나 전사','쌍수 단검 도적','양손 메이스 전사']
+        },
+        en: {
+            language:'Language', languageAuto:'System default', languageRestart:'Language changes apply after the next page refresh.', jpxSlot:'JPX bottom-right slot', stamina:'Estimated stamina', unavailable:'unavailable', staminaDouble:'· Cost ×2', autoDefault:'Auto (JPX) · Saint fallback', graphicsVersion:'Character', monsterVersion:'Monster', versionLatest:'Latest', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
+            disable:'Disable battle graphics', enable:'Enable battle graphics', board:'Round', showLog:'Show log', hideLog:'Hide log', soundHits:'Sound effects', effectHits:'Hit effects', hitShake:'Hit shake', pinJpx:'Pin JPX bottom-right', battlePlacement:'Battle layout', placementAuto:'Auto', placementRight:'Right', placementBelow:'Below', restoreViewDefaults:'Refresh', resizeBattleArea:'Resize battle area', backupSettings:'Backup settings', restoreSettings:'Restore settings', restoreSettingsConfirm:'Replace current settings with the backup and reload?', backupFailed:'Could not create the settings backup.', invalidBackup:'This is not a valid HentaiVerse settings backup.', quickSkills:'Quick skills', resourceDetails:'Resource details', battleLog:'Battle log', battleMessage:'Battle message', consumablesUsed:'Consumables used this round', finalRound:number => `Final round ${number}`, settings:'Settings', stateStandard:'Standard', stateNormal:'Normal', stateWounded:'Wounded', hpThreshold:'HP threshold', characterSize:'Character size', characterSizeAria:'Character size percent, 25 to 200',
+            victory:total => `Victory! ${total} rounds cleared`, round:(current,total) => `Round ${current} / ${total}`, monster:'Monster', health:'HP', mana:'MP', spirit:'SP', avatar:'Class', avatarState:'State', scene:'Scene', dungeon:'Dungeon', forest:'Forest', colosseum:'Colosseum', spellcasters:'Spellcasters', fighters:'Fighters', autoAvatar:'Auto (JPX)', autoUnknown:'Waiting for a supported battle style', buffs:'Active effects', commands:['Attack','Spells','Items','Spirit','Defend','Focus'], jobs:['Saint','Dark Witch','Fire Mage','Lightning Mage','Ice Mage','Wind Mage','Sword & Shield Knight','Two-Handed Katana Warrior','Twin-Dagger Rogue','Two-Handed Mace Warrior']
+        },
+        ja: {
+            language:'言語', languageAuto:'システム設定', languageRestart:'言語の変更は、次回ページを再読み込みしたときに反映されます。', jpxSlot:'JPX右下スロット', stamina:'予想スタミナ', unavailable:'確認できません', staminaDouble:'· 消費 ×2', autoDefault:'JPX自動 · 聖女を既定', graphicsVersion:'キャラクター', monsterVersion:'モンスター', versionLatest:'最新', versionPixel:'130px', versionCompact:'ハンドロング', versionApprentice:'モブ', versionJRPG:'JRPG',
+            disable:'戦闘グラフィックを無効化', enable:'戦闘グラフィックを有効化', board:'ラウンド', showLog:'ログを表示', hideLog:'ログを閉じる', soundHits:'効果音', effectHits:'攻撃エフェクト', hitShake:'攻撃時の揺れ', pinJpx:'JPXを右下に固定', battlePlacement:'戦闘レイアウト', placementAuto:'自動', placementRight:'右', placementBelow:'下', restoreViewDefaults:'更新', resizeBattleArea:'戦闘画面サイズを調整', backupSettings:'設定をバックアップ', restoreSettings:'設定を復元', restoreSettingsConfirm:'バックアップの設定に置き換えて再読み込みしますか？', backupFailed:'設定をバックアップできませんでした。', invalidBackup:'HentaiVerseの設定バックアップではありません。', quickSkills:'クイックスキル', resourceDetails:'リソース詳細', battleLog:'戦闘ログ', battleMessage:'戦闘メッセージ', consumablesUsed:'このラウンドで使用した消耗品', finalRound:number => `最終ラウンド ${number}`, settings:'設定', stateStandard:'通常', stateNormal:'通常', stateWounded:'負傷', hpThreshold:'HP基準', characterSize:'キャラクターサイズ', characterSizeAria:'キャラクターサイズ（25～200％）',
+            victory:total => `クリア！ ${total}ラウンド勝利`, round:(current,total) => `ラウンド · ${current} / ${total}`, monster:'モンスター', health:'HP', mana:'MP', spirit:'SP', avatar:'クラス', avatarState:'状態', scene:'背景', dungeon:'ダンジョン', forest:'森林', colosseum:'コロシアム', spellcasters:'魔法系', fighters:'戦士系', autoAvatar:'JPX自動', autoUnknown:'対応する戦闘スタイルを確認中', buffs:'有効な効果', commands:['攻撃','呪文','アイテム','スピリット','防御','集中'], jobs:['聖女','闇の魔女','火の魔法使い','雷の魔法使い','氷の魔法使い','風の魔法使い','剣と盾の騎士','両手刀の戦士','二刀短剣の盗賊','両手メイスの戦士']
+        },
+        'zh-CN': {
+            language:'语言', languageAuto:'跟随系统', languageRestart:'语言更改将在下次刷新页面后生效。', jpxSlot:'JPX 右下角槽位', stamina:'预计体力', unavailable:'无法确认', staminaDouble:'· 消耗 ×2', autoDefault:'JPX 自动 · 默认圣女', graphicsVersion:'角色', monsterVersion:'怪物', versionLatest:'最新', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
+            disable:'关闭战斗演出', enable:'开启战斗演出', board:'回合', showLog:'显示日志', hideLog:'收起日志', soundHits:'音效', effectHits:'攻击特效', hitShake:'攻击震动', pinJpx:'固定 JPX 到右下角', battlePlacement:'战斗布局', placementAuto:'自动', placementRight:'右侧', placementBelow:'下方', restoreViewDefaults:'刷新', resizeBattleArea:'调整战斗画面大小', backupSettings:'备份设置', restoreSettings:'恢复设置', restoreSettingsConfirm:'要用备份文件中的设置替换当前设置并重新加载吗？', backupFailed:'无法创建设置备份。', invalidBackup:'这不是有效的 HentaiVerse 设置备份文件。', quickSkills:'快捷技能', resourceDetails:'资源详情', battleLog:'战斗日志', battleMessage:'战斗消息', consumablesUsed:'本回合使用的消耗品', finalRound:number => `最终回合 ${number}`, settings:'设置', stateStandard:'普通', stateNormal:'正常', stateWounded:'受伤', hpThreshold:'HP 阈值', characterSize:'角色大小', characterSizeAria:'角色大小百分比，25 到 200',
+            victory:total => `胜利！已完成 ${total} 回合`, round:(current,total) => `回合 · ${current} / ${total}`, monster:'怪物', health:'生命值', mana:'魔力', spirit:'精神', avatar:'职业', avatarState:'状态', scene:'背景', dungeon:'地牢', forest:'森林', colosseum:'竞技场', spellcasters:'法师职业', fighters:'战士职业', autoAvatar:'JPX 自动', autoUnknown:'正在等待可识别的战斗风格', buffs:'生效效果', commands:['攻击','法术','物品','精神','防御','专注'], jobs:['圣女','暗黑女巫','火法师','雷电法师','冰法师','风法师','剑盾骑士','双手刀战士','双匕首盗贼','双手钉头锤战士']
+        },
+        'zh-TW': {
+            language:'語言', languageAuto:'跟隨系統', languageRestart:'語言變更會在下次重新整理頁面後生效。', jpxSlot:'JPX 右下角欄位', stamina:'預估體力', unavailable:'無法確認', staminaDouble:'· 消耗 ×2', autoDefault:'JPX 自動 · 預設聖女', graphicsVersion:'角色', monsterVersion:'怪物', versionLatest:'最新', versionPixel:'130px', versionCompact:'Handlong', versionApprentice:'Mob', versionJRPG:'JRPG',
+            disable:'關閉戰鬥演出', enable:'開啟戰鬥演出', board:'回合', showLog:'顯示紀錄', hideLog:'收合紀錄', soundHits:'音效', effectHits:'攻擊特效', hitShake:'攻擊震動', pinJpx:'固定 JPX 至右下角', battlePlacement:'戰鬥版面', placementAuto:'自動', placementRight:'右側', placementBelow:'下方', restoreViewDefaults:'重新整理', resizeBattleArea:'調整戰鬥畫面大小', backupSettings:'備份設定', restoreSettings:'還原設定', restoreSettingsConfirm:'要用備份檔中的設定取代目前設定並重新載入嗎？', backupFailed:'無法建立設定備份。', invalidBackup:'這不是有效的 HentaiVerse 設定備份檔。', quickSkills:'快速技能', resourceDetails:'資源詳情', battleLog:'戰鬥紀錄', battleMessage:'戰鬥訊息', consumablesUsed:'本回合使用的消耗品', finalRound:number => `最終回合 ${number}`, settings:'設定', stateStandard:'普通', stateNormal:'正常', stateWounded:'受傷', hpThreshold:'HP 門檻', characterSize:'角色大小', characterSizeAria:'角色大小百分比，25 到 200',
+            victory:total => `勝利！已完成 ${total} 回合`, round:(current,total) => `回合 · ${current} / ${total}`, monster:'怪物', health:'生命值', mana:'魔力', spirit:'精神', avatar:'職業', avatarState:'狀態', scene:'背景', dungeon:'地城', forest:'森林', colosseum:'競技場', spellcasters:'法師職業', fighters:'戰士職業', autoAvatar:'JPX 自動', autoUnknown:'正在等待可辨識的戰鬥風格', buffs:'生效效果', commands:['攻擊','法術','物品','精神','防禦','專注'], jobs:['聖女','暗黑女巫','火法師','雷電法師','冰法師','風法師','劍盾騎士','雙手刀戰士','雙匕首盜賊','雙手釘頭錘戰士']
+        }
     };
+    const labels = labelsByLocale[interfaceLocale] ?? labelsByLocale.en;
 
     const avatarChoices = [
         { id:'saint', en:'Saint', ko:'성녀' },
@@ -1556,7 +1584,7 @@
                 jpxSlot12?.remove();
                 jpxSlot12 = document.createElement('div');
                 jpxSlot12.className = 'hv-jpx-slot-12';
-                jpxSlot12.setAttribute('aria-label', 'JPX 오른쪽 아래 슬롯');
+                jpxSlot12.setAttribute('aria-label', labels.jpxSlot);
                 parent.append(jpxSlot12);
             }
             const columns = Math.max(1, Number.parseInt(parent.style.getPropertyValue('--hv-monster-columns'), 10) || 3);
@@ -1817,7 +1845,7 @@
             if (!shortcuts) {
                 shortcuts = document.createElement('div');
                 shortcuts.className = 'hv-shortcut-dock';
-                shortcuts.setAttribute('aria-label', isKorean ? '단축 스킬' : 'Quick skills');
+                shortcuts.setAttribute('aria-label', labels.quickSkills);
                 deck.append(shortcuts);
             }
             const signature = JSON.stringify(icons.map(icon => [icon.src, icon.title, icon.alt, icon.parentElement.title]));
@@ -1829,7 +1857,7 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.title = original.title || original.alt || original.parentElement.title ||
-                    (isKorean ? `단축 스킬 ${index + 1}` : `Quick skill ${index + 1}`);
+                    `${labels.quickSkills} ${index + 1}`;
                 const image = document.createElement('img');
                 image.src = original.src;
                 image.alt = button.title;
@@ -1878,7 +1906,7 @@
                 const original = document.createElement('button');
                 original.type = 'button';
                 original.className = 'hv-resource-original';
-                original.textContent = isKorean ? '자원 상세' : 'Resource details';
+                original.textContent = labels.resourceDetails;
                 original.setAttribute('aria-pressed', 'false');
                 original.addEventListener('click', () => {
                     original.setAttribute('aria-pressed', String(vitals.classList.toggle('hv-native-vitals-shadow') === false));
@@ -2135,12 +2163,12 @@
                 stageLog.id = 'hv-stage-battle-log';
                 stageLog.hidden = !showNativeLog;
                 stageLog.tabIndex = 0;
-                stageLog.setAttribute('aria-label', isKorean ? '전투 로그' : 'Battle log');
+                stageLog.setAttribute('aria-label', labels.battleLog);
                 stageMessage = document.createElement('div');
                 stageMessage.className = 'hv-stage-message';
                 stageMessage.hidden = true;
                 stageMessage.tabIndex = 0;
-                stageMessage.setAttribute('aria-label', isKorean ? '전투 메시지' : 'Battle message');
+                stageMessage.setAttribute('aria-label', labels.battleMessage);
                 sceneBackdrop = document.createElement('div');
                 sceneBackdrop.className = 'hv-scene-backdrop';
                 sceneBackdrop.setAttribute('aria-hidden', 'true');
@@ -2149,7 +2177,7 @@
                 consumableTray = document.createElement('div');
                 consumableTray.className = 'hv-consumable-tray';
                 consumableTray.hidden = true;
-                consumableTray.setAttribute('aria-label', isKorean ? '이번 라운드에 사용한 소비 아이템' : 'Consumables used this round');
+                consumableTray.setAttribute('aria-label', labels.consumablesUsed);
                 const avatar = document.createElement('div');
                 avatar.className = 'hv-round-witch';
                 avatar.dataset.avatar = chosenAvatar;
@@ -2196,7 +2224,7 @@
                     paintRoundNumber(tile.firstElementChild, tileLabel);
                 }
                 tile.lastElementChild.hidden = !goal;
-                if (goal) tile.setAttribute('aria-label', isKorean ? `마지막 라운드 ${number}` : `Final round ${number}`);
+                if (goal) tile.setAttribute('aria-label', labels.finalRound(number));
                 else tile.removeAttribute('aria-label');
                 tile.classList.toggle('hv-round-placeholder', placeholder);
                 if (placeholder) tile.setAttribute('aria-hidden', 'true');
@@ -2708,7 +2736,7 @@
             const settings = document.createElement('details');
             settings.className = 'hv-battle-settings';
             const settingsButton = document.createElement('summary');
-            settingsButton.textContent = isKorean ? '설정' : 'Settings';
+            settingsButton.textContent = labels.settings;
             const settingsPanel = document.createElement('div');
             settingsPanel.className = 'hv-battle-settings-panel';
             settings.append(settingsButton, settingsPanel);
@@ -2720,6 +2748,37 @@
                 settingsPanel.style.maxWidth = `${available}px`;
             };
             settings.addEventListener('toggle', () => requestAnimationFrame(fitSettingsPanelToRightOfButton));
+            const languageRow = document.createElement('label');
+            languageRow.className = 'hv-hit-layout-select';
+            const languageLabel = document.createElement('span');
+            languageLabel.textContent = `${labels.language}:`;
+            const languageSelect = document.createElement('select');
+            const languageOptions = [
+                ['auto', labels.languageAuto], ['ko', '한국어'], ['en', 'English'],
+                ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'],
+            ];
+            for (const [value, text] of languageOptions) {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = text;
+                languageSelect.append(option);
+            }
+            const savedLanguage = readStoredValue(languagePreferenceKey);
+            languageSelect.value = supportedLocales.includes(savedLanguage) ? savedLanguage : 'auto';
+            languageSelect.addEventListener('change', () => {
+                try {
+                    const document = readSettingsDocument();
+                    if (languageSelect.value === 'auto') delete document.settings[languagePreferenceKey];
+                    else if (supportedLocales.includes(languageSelect.value)) document.settings[languagePreferenceKey] = languageSelect.value;
+                    localStorage.setItem(configStorageKey, JSON.stringify(document));
+                } catch {}
+            });
+            languageRow.append(languageLabel, languageSelect);
+            settingsPanel.append(languageRow);
+            const languageNote = document.createElement('small');
+            languageNote.className = 'hv-settings-note';
+            languageNote.textContent = labels.languageRestart;
+            settingsPanel.append(languageNote);
             const placementRow = document.createElement('label');
             placementRow.className = 'hv-hit-layout-select';
             const placementLabel = document.createElement('span');
@@ -3489,7 +3548,7 @@
         for (const choice of choices) {
             const option = document.createElement('option');
             option.value = choice.id;
-            option.textContent = isKorean ? ({saint:'성녀','dark-witch':'암흑','fire-mage':'불','lightning-mage':'전기','ice-mage':'얼음','wind-mage':'바람','shield-knight':'검방','katana-warrior':'카타나','dagger-rogue':'단검','mace-warrior':'메이스'}[choice.id] ?? choice.ko) : choice.en;
+            option.textContent = labels.jobs[avatarChoices.indexOf(choice)] ?? choice.en;
             group.append(option);
         }
         characterSelect.append(group);
@@ -3501,7 +3560,7 @@
     avatarStateCaption.textContent = labels.avatarState;
     const avatarStateSelect = document.createElement('select');
     avatarStateSelect.className = 'hv-avatar-state-select';
-    for (const [value, label] of [['auto', isKorean ? '통상' : 'Standard'], ['normal', isKorean ? '일반' : 'Normal'], ['wounded', isKorean ? '상처' : 'Wounded']]) {
+    for (const [value, label] of [['auto', labels.stateStandard], ['normal', labels.stateNormal], ['wounded', labels.stateWounded]]) {
         const option = document.createElement('option');
         option.value = value;
         option.textContent = label;
@@ -3511,7 +3570,7 @@
     avatarStateLabel.append(avatarStateCaption, avatarStateSelect);
     const avatarThresholdCaption = document.createElement('span');
     avatarThresholdCaption.className = 'hv-scene-caption';
-    avatarThresholdCaption.textContent = isKorean ? 'HP 기준' : 'HP threshold';
+    avatarThresholdCaption.textContent = labels.hpThreshold;
     const avatarThresholdSelect = document.createElement('select');
     avatarThresholdSelect.className = 'hv-avatar-threshold-select';
     for (const value of [30, 50, 70]) {
@@ -3567,7 +3626,7 @@
     avatarScaleControl.hidden = true;
     const avatarScaleCaption = document.createElement('span');
     avatarScaleCaption.className = 'hv-scene-caption';
-    avatarScaleCaption.textContent = isKorean ? '캐릭터 크기' : 'Character size';
+    avatarScaleCaption.textContent = labels.characterSize;
     const avatarScaleButtons = document.createElement('span');
     avatarScaleButtons.className = 'hv-avatar-scale-buttons';
     for (const value of [50, 75, 100]) {
@@ -3585,7 +3644,7 @@
     avatarScaleInput.max = '200';
     avatarScaleInput.step = '1';
     avatarScaleInput.value = '100';
-    avatarScaleInput.setAttribute('aria-label', isKorean ? '캐릭터 크기 퍼센트, 25에서 200' : 'Character size percent, 25 to 200');
+    avatarScaleInput.setAttribute('aria-label', labels.characterSizeAria);
     const avatarScaleInputLabel = document.createElement('label');
     avatarScaleInputLabel.className = 'hv-avatar-scale-input-label';
     avatarScaleInputLabel.append(avatarScaleInput, document.createTextNode('%'));
