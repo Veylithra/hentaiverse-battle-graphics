@@ -5,7 +5,7 @@
 // @name:zh-CN   HentaiVerse 战斗图形
 // @name:zh-TW   HentaiVerse 戰鬥圖形
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.260
+// @version      1.6.261
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @description:ja HentaiVerseの戦闘画面にモンスターカード、ダメージ表示、ラウンド表示を追加します。
@@ -621,7 +621,34 @@
         let playerVitals;
         let modernVitals;
         const liftedMenus = new Set();
-        const battleMenuSelector = '#table_magic,#table_item,#table_items,#pane_item,#pane_items,#itempane,[id^="ikey_"]';
+        const menuPanels = '#table_magic,#table_item,#table_items,#table_skill,#table_skills,#table_spell,#table_spells,#pane_skill,#pane_skills,#pane_magic,#pane_spell,#pane_spells,#pane_item,#pane_items,#itempane,#pane_skillbook,#pane_spellbook';
+        const battleMenuSelector = menuPanels + ',.bts,.bti3,[id^="ikey_"]';
+        const ownPopovers = new WeakSet();
+        function nativeMenuFor(node) {
+          if (node.closest('#pane_quickbar,#quickbar,.btqs,#textlog,[id^="ckey_"],#ctrl-widget,.jpx-control-widget')) return null;
+          const panel = node.closest(menuPanels);
+          const table = panel ? null : node.closest('table');
+          const menu = panel || (table && !table.querySelector('#battle_left,#battle_right,[id^="ckey_"],#textlog') ? table :
+            node.closest('#infopane') || (node.parentElement?.matches('body,#mainpane,#battle_left,#battle_main') ? node : node.parentElement));
+          if (!menu || menu.matches('html,body,#mainpane,#battle_main,#battle_left,#battle_right,#pane_vitals') ||
+              menu.querySelector('#battle_right,#textlog,[id^="ckey_"],.hv-modern-commands,.hv-round-track') ||
+              menu.closest('[hidden]') || !node.getClientRects().length || getComputedStyle(node).visibility !== 'visible') return null;
+          return menu;
+        }
+        // A fixed z-index cannot escape an isolated, transformed or clipped battle pane.
+        // Keep the original node and its delegated game handlers in place.
+        function promoteMenu(menu) {
+          if (!menu.showPopover || menu.hasAttribute('popover')) return;
+          menu.setAttribute('popover','manual');
+          try {
+            menu.showPopover();
+            if (menu.matches(':popover-open')) { ownPopovers.add(menu); return; }
+          } catch { /* Older browsers still use the fixed-position layout. */ }
+          menu.removeAttribute('popover');
+        }
+        function restoreMenu(menu) {
+          if (ownPopovers.delete(menu) && menu.getAttribute('popover') === 'manual') menu.removeAttribute('popover');
+        }
         let deck;
         let shortcuts;
         let nativeShortcutNodes = [];
@@ -1433,7 +1460,9 @@
             .hv-stage-top .hv-buff-grid>span{flex:0 0 19px;max-width:none}
             .hv-stage-top .hv-buff-grid img{display:block;width:19px;height:19px;border-radius:4px}
             .hv-stage-top .hv-buff-grid small{right:0;bottom:0;max-width:100%;padding:0 1px;font-size:9px;line-height:10px}
-            .hv-raised-battle-menu{position:fixed!important;box-sizing:border-box!important;inset:auto!important;left:var(--hv-menu-left)!important;bottom:var(--hv-menu-bottom)!important;width:max-content!important;min-width:min(220px,var(--hv-menu-width))!important;max-width:var(--hv-menu-width)!important;max-height:var(--hv-menu-height)!important;z-index:2147483000!important;margin:0!important;overflow:auto!important;overscroll-behavior:contain;padding:7px;background:#202434!important;color:#f0edf5!important;border:1px solid #776683!important;border-radius:9px;box-shadow:0 9px 28px #070711bf;scrollbar-width:thin}
+            body.hv-simple-battle .hv-jpx-warning{background:#a84304!important;color:#fff7e9!important;box-shadow:inset 0 0 0 2px #ffab4f!important}
+            #hv-jpx-warning-notice{position:fixed;bottom:12px;right:12px;max-width:min(320px,83vw);box-sizing:border-box;z-index:2147482990;background:#411d07f5;color:#ffdeb1;font:700 13px/1.4 system-ui,sans-serif;overflow-wrap:anywhere;border:1px solid #ff9c43;border-radius:10px;padding:8px 11px;pointer-events:none}
+            .hv-raised-battle-menu{position:fixed!important;transform:none!important;height:auto!important;pointer-events:auto!important;box-sizing:border-box!important;inset:auto!important;left:var(--hv-menu-left)!important;bottom:var(--hv-menu-bottom)!important;width:max-content!important;min-width:min(220px,var(--hv-menu-width))!important;max-width:var(--hv-menu-width)!important;max-height:var(--hv-menu-height)!important;z-index:2147483000!important;margin:0!important;overflow:auto!important;overscroll-behavior:contain;padding:7px;background:#202434!important;color:#f0edf5!important;border:1px solid #776683!important;border-radius:9px;box-shadow:0 9px 28px #070711bf;scrollbar-width:thin}
             table.hv-raised-battle-menu:not([hidden]){display:block}
             .hv-player-deck{display:grid;gap:4px;padding:5px;background:#10131ed9;border:1px solid #3e3a50;border-radius:10px}
             .hv-player-deck .hv-modern-commands,.hv-player-deck .hv-modern-vitals{margin:0}
@@ -1552,6 +1581,41 @@
             if (button.getAttribute('aria-pressed') !== String(enabled)) button.setAttribute('aria-pressed', String(enabled));
         }
 
+        // Read JPX's current state only. Battle history and inventory do not indicate a stop.
+        function jpxStopReason(box, raw) {
+          const row = box.querySelector('[data-row-id="readyNext"]');
+          const field = row?.querySelector('.jpx-widget-info-value');
+          const match = /(?:\bReady(?:\s*next)?|준비\s*상태|準備状況|就绪状态|準備狀態)\s*[:：]\s*([^\r\n]*)/i.exec(raw);
+          const value = (field?.textContent ?? match?.[1] ?? row?.textContent ?? '')
+            .split(/\s+(?:Network delay|Turn interval|Battle style|Battle type|Round|Style|Status|Ruleset|전투 스타일|전투 방식|战斗风格|戰鬥風格|戦闘スタイル)\s*[:：]/i)[0]
+            .replace(/\s+/g,' ').trim();
+          if (!value || /^[-+−]?\d+(?:\.\d+)?\s*(?:ms|s|초|秒)?$/i.test(value)) return '';
+          const stop = /^(?:stop(?:ped)?\b|일시\s*정지|중지|멈춤|一時停止|停止|已?[暂暫]停)\s*[:：]?\s*/i;
+          if (stop.test(value)) return value.replace(stop,'') || value;
+          if (/\b(?:can['’]?t|cannot|unable|no|out of|not enough|insufficient|missing|wait(?:ing)?|paus(?:e|ed)|halt(?:ed)?|error|fail(?:ed|ure)?|blocked|disabled|unavailable|riddle|captcha|interrupted|warning|depleted)\b/i.test(value) ||
+              /부족|소진|불가|없(?:음|어|습|다)|정지|실행할 수 없|못했|실패|오류|대기|경고|중단|차단|불가능|할 수 없|不足|できま[せし]|ありません|エラー|待機|失敗|失效|无法|無法|错误|錯誤|没有|沒有|不可用|未读取|未讀取|等待|失败|警告/.test(value)) return value;
+          return '';
+        }
+        let warningControl, warningNotice;
+        function showJpxWarning(widget) {
+            const reason = widget && jpxStopReason(widget,widget.innerText || widget.textContent || '');
+            const control = reason ? widget.querySelector('.jpx-widget-info[role="button"],.jpx-widget-info,[data-row-id="isActiveBattle"],#mode') || widget : null;
+            if (warningControl !== control) {
+                warningControl?.classList.remove('hv-jpx-warning');
+                warningControl = control;
+                control?.classList.add('hv-jpx-warning');
+            }
+            if (!reason) { warningNotice?.remove(); return; }
+            if (!warningNotice) {
+                warningNotice = document.createElement('div');
+                warningNotice.id = 'hv-jpx-warning-notice';
+                warningNotice.setAttribute('role','status');
+            }
+            const text = 'JPX · ' + reason;
+            if (warningNotice.textContent !== text) warningNotice.textContent = text;
+            if (!warningNotice.isConnected) document.body.append(warningNotice);
+        }
+
         function restoreJpxWidget() {
             const dockParent = jpxSlot12?.parentElement;
             for (const child of Array.from(dockParent?.children ?? [])) {
@@ -1596,6 +1660,7 @@
             // The foreground view positions the real JPX control for trusted taps.
             if (overlayActive()) return;
             const widget = findJpxWidget();
+            showJpxWarning(widget);
             if (!jpxPinEnabled || !parent || !widget) { restoreJpxWidget(); return; }
             if (jpxDockedWidget !== widget) {
                 restoreJpxWidget();
@@ -1657,6 +1722,7 @@
         }
 
         function clearGrid() {
+            showJpxWarning(null);
             restoreJpxWidget();
             damageLayer?.remove();
             damageLayer = undefined;
@@ -1778,8 +1844,13 @@
                     next.type = 'button';
                     next.textContent = labels.commands[index];
                     next.addEventListener('click', () => {
-                        if (original.isConnected) {
-                            original.click();
+                        if (original.isConnected && !original.matches(':disabled,[disabled],[aria-disabled="true"],[inert]')) {
+                            const target = original.matches('button,a,input,[onclick]') || original.onclick ? original :
+                                original.querySelector('button,input[type="button"],[onclick]') || original;
+                            if (target.matches(':disabled,[disabled],[aria-disabled="true"],[inert]')) return;
+                            if (index === 1 || index === 2)
+                                target.dispatchEvent(new MouseEvent('mouseover',{bubbles:true,view:window}));
+                            target.click();
                             positionBattleMenus();
                             schedule();
                         }
@@ -1800,23 +1871,33 @@
         }
 
         function releaseBattleMenu(menu) {
+            restoreMenu(menu);
             menu.classList.remove('hv-raised-battle-menu');
             for (const property of ['left','bottom','width','height']) menu.style.removeProperty(`--hv-menu-${property}`);
             liftedMenus.delete(menu);
         }
 
         function positionBattleMenus() {
-            if (!commandBar?.isConnected) return;
-            const left = document.getElementById('battle_left');
-            const battleRoot = left?.closest('#battle_main,#mainpane') ?? left;
+            if (!commandBar?.isConnected || overlayActive()) {
+                for (const menu of liftedMenus) releaseBattleMenu(menu);
+                return;
+            }
             const menus = new Set();
-            for (const node of battleRoot?.querySelectorAll(battleMenuSelector) ?? []) {
-                const menu = node.id.startsWith('ikey_')
-                    ? node.closest('#table_item,#table_items,#pane_item,#pane_items,#itempane,table,#infopane') ??
-                        (node.parentElement !== left ? node.parentElement : null)
-                    : node;
-                if (menu && menu !== left && !menu.contains(commandBar) && !menu.contains(roundTrack) &&
-                    menu.getClientRects().length && getComputedStyle(menu).visibility === 'visible') menus.add(menu);
+            // Search sibling subtrees without visiting historical battle rows.
+            const log = document.getElementById('textlog');
+            const nodes = [];
+            function collect(parent) {
+                for (const el of parent.children) {
+                    if (el === log) continue;
+                    if (el.matches(battleMenuSelector)) nodes.push(el);
+                    if (log && el.contains(log)) collect(el);
+                    else if (el.childElementCount) nodes.push(...el.querySelectorAll(battleMenuSelector));
+                }
+            }
+            collect(document.body);
+            for (const node of nodes) {
+                const menu = nativeMenuFor(node);
+                if (menu) menus.add(menu);
             }
             for (const menu of liftedMenus) if (!menus.has(menu) || [...menus].some(other =>
                 other !== menu && other.contains(menu))) releaseBattleMenu(menu);
@@ -1841,6 +1922,7 @@
                 }
                 if (!liftedMenus.has(menu)) menu.classList.add('hv-raised-battle-menu');
                 liftedMenus.add(menu);
+                promoteMenu(menu);
             }
         }
 
@@ -2676,6 +2758,8 @@
             if (active === covered) return;
             covered = active;
             if (active) {
+                for (const menu of liftedMenus) releaseBattleMenu(menu);
+                showJpxWarning(null);
                 // Release the native widget from the positioned grid before the overlay measures it.
                 restoreJpxWidget();
                 pendingSkillSound = pendingCombatHitSound = undefined;
@@ -3557,6 +3641,13 @@
                 const changedNodes = [...record.addedNodes, ...record.removedNodes];
                 const monsterCardChanged = Boolean(element?.matches('.btm1[id^="mkey_"]') || element?.closest('.btm1[id^="mkey_"]') || changedNodes.some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches('.btm1[id^="mkey_"]') || node.querySelector('.btm1[id^="mkey_"]'))));
                 if (monsterCardChanged) { schedule(); continue; }
+                // Lists may arrive after the click, while the empty hint pane is still hidden.
+                if (element?.closest('#infopane,' + battleMenuSelector) || changedNodes.some(node =>
+                    node.nodeType === Node.ELEMENT_NODE &&
+                    (node.matches(battleMenuSelector) || node.querySelector(battleMenuSelector)))) {
+                    schedule();
+                    continue;
+                }
                 if (element?.closest(jpxWidgetSelector)) { schedule(); continue; }
                 if (record.attributeName === 'class' && !element?.closest(`${battleMenuSelector},${jpxWidgetSelector}`) && !element?.querySelector(battleMenuSelector)) continue;
                 const changedLegacyText = changedNodes.some(node =>
