@@ -5,7 +5,7 @@
 // @name:zh-CN   HentaiVerse 战斗图形
 // @name:zh-TW   HentaiVerse 戰鬥圖形
 // @namespace    local.hentaiverse.graphics
-// @version      1.6.259
+// @version      1.6.260
 // @description  Animated monster cards, damage numbers and a pixel-art round board for HentaiVerse.
 // @description:ko 몬스터 카드, 피해 숫자, 도트 마녀와 라운드 전투 무대를 표시합니다.
 // @description:ja HentaiVerseの戦闘画面にモンスターカード、ダメージ表示、ラウンド表示を追加します。
